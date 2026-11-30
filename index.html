@@ -80,6 +80,7 @@
     .progress-pages { font-size: 0.75rem; color: var(--text-primary); font-weight: 600; margin-top: 6px; white-space: nowrap; cursor: pointer; text-align: center; }
     .progress-pages .falta-txt { color: var(--text-secondary); font-weight: 400; }
     .progress-pages b { color: var(--accent-green); }
+    .ultima-sesion { font-size: 0.72rem; color: var(--text-secondary); margin-top: 4px; text-align: center; }
     .total-pages-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.85rem; color: var(--text-secondary); }
     .total-pages-row[hidden] { display: none; }
     .total-pages-row input { width: 76px; background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 4px 8px; text-align: center; font-size: 0.9rem; }
@@ -314,6 +315,7 @@
 
       <div class="progress-container">
         <div class="progress-pages" id="progressPagesText" hidden title="Toca para corregir el total de páginas"></div>
+        <div class="ultima-sesion" id="ultimaSesionText" hidden></div>
         <div class="total-pages-row" id="totalPagesRow" hidden>
           <label for="totalPagesInput">Páginas totales</label>
           <input type="number" id="totalPagesInput" min="1" inputmode="numeric" placeholder="—" aria-label="Páginas totales del libro">
@@ -1497,6 +1499,7 @@
         actualizarPaginasLibro();
         pintarMarcoTotal();
         pintarMarcoPromDia();
+        actualizarUltimaSesion();
         return;
       }
       $('kpiTotalMin').innerText = formatearMin((m ? m.totalMinutes : 0) + pend);
@@ -1504,6 +1507,28 @@
       actualizarPaginasLibro();
       pintarMarcoTotal();
       pintarMarcoPromDia();
+      actualizarUltimaSesion();
+    }
+
+    // Última sesión del libro en curso (desde metricas.ultimaSesion, "yyyy-MM-dd").
+    // Se muestra debajo de la línea de páginas de la ficha, no en esa línea.
+    function actualizarUltimaSesion() {
+      const el = $('ultimaSesionText');
+      if (!el) return;
+      const titulo = getSelectedBookTitle();
+      const m = titulo ? (lsGet('metricasCache', {}) || {})[titulo] : null;
+      const f = m && m.ultimaSesion ? String(m.ultimaSesion).slice(0, 10) : '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) { el.hidden = true; return; }
+      const p = f.split('-').map(Number);
+      const fecha = new Date(p[0], p[1] - 1, p[2]);
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      const dias = Math.round((hoy - fecha) / 86400000);
+      if (dias < 0) { el.hidden = true; return; }
+      el.textContent = dias === 0 ? 'Última sesión: hoy'
+        : dias === 1 ? 'Última sesión: ayer'
+        : 'Última sesión: hace ' + dias + ' días';
+      el.hidden = false;
     }
 
     async function loadMetrics() {
@@ -1514,6 +1539,7 @@
         promDiaMin = 0;
         pintarMarcoTotal();
         pintarMarcoPromDia();
+        actualizarUltimaSesion();
         return;
       }
       const cache = lsGet('metricasCache', {});
@@ -1663,6 +1689,7 @@
         promDiaMin = 0;
         pintarMarcoTotal();
         pintarMarcoPromDia();
+        actualizarUltimaSesion();
         actualizarGuardar();
       } else {
         $('newBookInputContainer').style.display = 'none';
