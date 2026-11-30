@@ -662,6 +662,7 @@
       formatoLectura = f;
       formatoElegido = true;
       guardarFormatoLibro(getSelectedBookTitle(), f);
+      quitarPendienteConfirmar(getSelectedBookTitle(), 'formato');
       try { localStorage.setItem('formatoLectura', f); } catch (e) {}
       aplicarFormatoLectura();
     }
@@ -690,7 +691,10 @@
         $('totalPagesRow').hidden = false;
         $('totalPagesInput').focus();
       });
-      $('totalPagesInput').addEventListener('blur', function() { actualizarPaginasLibro(); });
+      $('totalPagesInput').addEventListener('blur', function() {
+        quitarPendienteConfirmar(getSelectedBookTitle(), 'paginas');
+        actualizarPaginasLibro();
+      });
       $('paginaActualInput').addEventListener('input', paginaActualAAvance);
       $('kindleLabel').addEventListener('click', mostrarSelectorFormato);
       $('paginaActualLabel').addEventListener('click', mostrarSelectorFormato);
@@ -1770,7 +1774,8 @@
     }
 
     // Páginas totales del libro: Carlos las teclea una vez por libro y se guardan en este dispositivo.
-    // Si la hoja ya trae el total (o el formato) en la lista, se toma de ahí para no volver a pedirlo.
+    // Si la hoja ya trae el total (o el formato) en la lista, se toma de ahí y se muestra
+    // ya lleno para confirmarlo o cambiarlo.
     function leerPaginasTotales() { return lsGet('paginasTotales', {}) || {}; }
     function paginasTotalesDe(titulo) {
       if (!titulo) return 0;
@@ -1798,14 +1803,31 @@
       lsSet('formatosPorLibro', mapa);
     }
     // Datos del libro que ya trae la hoja (formato y páginas totales): si el
-    // aparato aún no los tiene guardados, se toman de la lista del servidor
-    // para no volver a pedirlos. Lo guardado en el aparato no se pisa: si un
+    // aparato aún no los tiene guardados, se toman de la lista del servidor y
+    // se muestran ya llenos para confirmarlos o cambiarlos, en lugar de
+    // aplicarlos en silencio. Lo guardado en el aparato no se pisa: si un
     // libro ya tiene formato o total aquí, ese es el que vale.
+    // Datos de la hoja aún sin confirmar en este aparato (por libro y campo).
+    function leerPendientesConfirmar() { return lsGet('pendienteConfirmar', {}) || {}; }
+    function pendienteConfirmar(titulo, campo) {
+      if (!titulo) return false;
+      const m = leerPendientesConfirmar()[titulo];
+      return !!(m && m[campo]);
+    }
+    function quitarPendienteConfirmar(titulo, campo) {
+      if (!titulo) return;
+      const mapa = leerPendientesConfirmar();
+      if (!mapa[titulo]) return;
+      delete mapa[titulo][campo];
+      if (!mapa[titulo].formato && !mapa[titulo].paginas) delete mapa[titulo];
+      lsSet('pendienteConfirmar', mapa);
+    }
     function sembrarDatosLibros() {
       if (!Array.isArray(booksData)) return;
       const formatos = leerFormatosPorLibro();
       const paginas = leerPaginasTotales();
-      let cambioF = false, cambioP = false;
+      const pendientes = leerPendientesConfirmar();
+      let cambioF = false, cambioP = false, cambioPend = false;
       booksData.forEach(function(b) {
         if (!b || !b.title) return;
         const f = (typeof b.formato === 'string')
@@ -1813,14 +1835,19 @@
           : '';
         if ((f === 'kobo' || f === 'kindle' || f === 'fisico') && !formatos[b.title]) {
           formatos[b.title] = f; cambioF = true;
+          pendientes[b.title] = pendientes[b.title] || {};
+          if (!pendientes[b.title].formato) { pendientes[b.title].formato = true; cambioPend = true; }
         }
         const tp = Number(b.totalPages);
         if (isFinite(tp) && tp > 0 && !paginas[b.title]) {
           paginas[b.title] = Math.floor(tp); cambioP = true;
+          pendientes[b.title] = pendientes[b.title] || {};
+          if (!pendientes[b.title].paginas) { pendientes[b.title].paginas = true; cambioPend = true; }
         }
       });
       if (cambioF) lsSet('formatosPorLibro', formatos);
       if (cambioP) lsSet('paginasTotales', paginas);
+      if (cambioPend) lsSet('pendienteConfirmar', pendientes);
     }
     // Al elegir un libro, el aparato es el que se guardó para ese libro;
     // si el libro aún no tiene, se muestra el selector para elegirlo.
@@ -1828,7 +1855,10 @@
       const guardado = formatoDeLibro(titulo);
       if (guardado) {
         formatoLectura = guardado;
-        formatoElegido = true;
+        // Si el formato vino de la hoja y aún no se confirmó en este aparato,
+        // el selector queda visible con ese formato marcado: se toca para
+        // confirmarlo o se elige otro para cambiarlo.
+        formatoElegido = !pendienteConfirmar(titulo, 'formato');
       } else {
         formatoElegido = false;
       }
@@ -1857,11 +1887,14 @@
     // al 100%: "N / N págs leídas · ¡Libro terminado!").
     // La fila de "Páginas totales" solo se muestra cuando el libro aún no tiene total guardado;
     // una vez tecleado se oculta (y se vuelve a mostrar tocando la línea para corregir).
+    // Si el total vino de la hoja y aún no se confirmó, se muestra ya lleno para
+    // confirmarlo o corregirlo; al salir del campo queda confirmado y se oculta.
     function actualizarPaginasLibro() {
       const titulo = getSelectedBookTitle();
       const total = paginasTotalesDe(titulo);
       const esNuevo = $('bookSelect').value === '__NEW__';
-      $('totalPagesRow').hidden = esNuevo || !titulo || (!!total && document.activeElement !== $('totalPagesInput'));
+      const pendienteP = pendienteConfirmar(titulo, 'paginas');
+      $('totalPagesRow').hidden = esNuevo || !titulo || (!!total && !pendienteP && document.activeElement !== $('totalPagesInput'));
       const txt = $('progressPagesText');
       if (!titulo || esNuevo || !total) { txt.hidden = true; return; }
       const nuevo = Math.min(100, Math.max(0, Number($('newProgressInput').value) || 0));
