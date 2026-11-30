@@ -1643,6 +1643,7 @@
       const cache = lsGet('librosCache', null);
       if (cache) {
         booksData = cache;
+        sembrarDatosLibros();
         aplicarPendientesALibros();
         poblarLibros(seleccionar);
         aplicarParamLibro();
@@ -1684,6 +1685,7 @@
         const antes = avanceActual;
         const eleccion = cache ? ($('bookSelect').value || seleccionar) : seleccionar;
         booksData = r;
+        sembrarDatosLibros();
         aplicarPendientesALibros();
         poblarLibros(eleccion);
         const param = aplicarParamLibro();
@@ -1767,8 +1769,8 @@
       pintarMarcoTotal(Math.min(100, Math.max(0, Number($('newProgressInput').value) || 0)));
     }
 
-    // Páginas totales del libro: Carlos las teclea una vez por libro y se guardan en este dispositivo
-    // (el puente no devuelve el total de páginas: solo título, autor y avance %).
+    // Páginas totales del libro: Carlos las teclea una vez por libro y se guardan en este dispositivo.
+    // Si la hoja ya trae el total (o el formato) en la lista, se toma de ahí para no volver a pedirlo.
     function leerPaginasTotales() { return lsGet('paginasTotales', {}) || {}; }
     function paginasTotalesDe(titulo) {
       if (!titulo) return 0;
@@ -1794,6 +1796,31 @@
       const mapa = leerFormatosPorLibro();
       mapa[titulo] = f;
       lsSet('formatosPorLibro', mapa);
+    }
+    // Datos del libro que ya trae la hoja (formato y páginas totales): si el
+    // aparato aún no los tiene guardados, se toman de la lista del servidor
+    // para no volver a pedirlos. Lo guardado en el aparato no se pisa: si un
+    // libro ya tiene formato o total aquí, ese es el que vale.
+    function sembrarDatosLibros() {
+      if (!Array.isArray(booksData)) return;
+      const formatos = leerFormatosPorLibro();
+      const paginas = leerPaginasTotales();
+      let cambioF = false, cambioP = false;
+      booksData.forEach(function(b) {
+        if (!b || !b.title) return;
+        const f = (typeof b.formato === 'string')
+          ? b.formato.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          : '';
+        if ((f === 'kobo' || f === 'kindle' || f === 'fisico') && !formatos[b.title]) {
+          formatos[b.title] = f; cambioF = true;
+        }
+        const tp = Number(b.totalPages);
+        if (isFinite(tp) && tp > 0 && !paginas[b.title]) {
+          paginas[b.title] = Math.floor(tp); cambioP = true;
+        }
+      });
+      if (cambioF) lsSet('formatosPorLibro', formatos);
+      if (cambioP) lsSet('paginasTotales', paginas);
     }
     // Al elegir un libro, el aparato es el que se guardó para ese libro;
     // si el libro aún no tiene, se muestra el selector para elegirlo.
