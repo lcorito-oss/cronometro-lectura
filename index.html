@@ -1686,7 +1686,10 @@
         console.error('Error al cargar libros:', err);
         // Siempre se permite reintentar, incluso si mostramos datos guardados.
         retryBtn.style.display = 'block';
-        if (estado) estado.textContent = 'No se pudo actualizar: ' + (err && err.message ? err.message : 'error de red') + '.';
+        const amable = err && err.name === 'AbortError' ? 'el servidor no respondió a tiempo'
+          : err && /Failed to fetch/i.test(err.message || '') ? 'no se pudo conectar con el servidor'
+          : (err && err.message ? err.message : 'error de red');
+        if (estado) estado.textContent = 'No se pudo actualizar: ' + amable + '.';
         if (!cache) {
           $('bookSelect').innerHTML = '<option value="">No se pudieron cargar los libros</option>';
           toast('No se pudieron cargar los libros. Comprueba la conexión e inténtalo de nuevo.');
@@ -2235,7 +2238,7 @@
       for (let intento = 0; intento < 2; intento++) {
         const c = construir(leerClave());
         const ctl = new AbortController();
-        const t = setTimeout(function() { ctl.abort(); }, 20000);
+        const t = setTimeout(function() { ctl.abort(); }, 30000);
         let r;
         try {
           const resp = await fetch(API + (c.query ? '?' + new URLSearchParams(c.query) : ''), Object.assign({ signal: ctl.signal }, c.opciones));
