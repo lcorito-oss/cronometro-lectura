@@ -306,7 +306,8 @@
       <select id="bookSelect" onchange="handleBookSelectChange()">
         <option value="">Cargando libros...</option>
       </select>
-      <button type="button" class="btn-retry" id="retryBooksBtn" onclick="loadBooks(getSelectedBookTitle() || null)">Reintentar</button>
+      <button type="button" class="btn-retry" id="retryBooksBtn" onclick="reintentarLibros()">Reintentar</button>
+      <div id="estadoLibros" aria-live="polite" style="font-size:0.78rem;color:var(--text-secondary);margin-top:6px;min-height:1em"></div>
       <small id="bookLockHint" hidden style="color: var(--text-secondary); font-size: 0.72rem;">El libro queda fijado durante la sesión.</small>
 
       <div id="newBookInputContainer" style="display: none;">
@@ -549,14 +550,20 @@
     }
     let API = null;
     try { API = localStorage.getItem(CLAVE_URL); } catch (e) {}
-    if (!valida(API)) {
-      API = (prompt('Pega la dirección de tu aplicación (termina en /exec):') || '').trim();
-      if (valida(API)) {
+    if (!valida(API)) API = null;   // sin dirección guardada la app abre igual; se pide solo al sincronizar
+    // Pide la dirección solo cuando hace falta enviar algo a la hoja.
+    // Si se cancela, el cronómetro sigue funcionando y todo queda guardado en el aparato.
+    let direccionPedida = false;
+    function pedirDireccion(forzada) {
+      if (direccionPedida && !forzada) return !!API;
+      direccionPedida = true;
+      const u = (prompt('Pega la dirección de tu aplicación (termina en /exec):') || '').trim();
+      if (valida(u)) {
+        API = u;
         try { localStorage.setItem(CLAVE_URL, API); } catch (e) {}
-      } else {
-        API = null;
-        document.body.innerHTML = '<p style="color:#e1e2e6;font-family:sans-serif;padding:24px;line-height:1.5">Falta la dirección de la aplicación.<br>Recarga la página y pégala completa (termina en /exec).</p>';
+        return true;
       }
+      return false;
     }
     const LIBRO_PARAM = params.get('libro') || '';
 
@@ -1618,8 +1625,16 @@
       return true;
     }
 
+    // Reintentar pide la dirección si falta (es el momento en que el usuario quiere sincronizar).
+    function reintentarLibros() {
+      if (!API && !pedirDireccion(true)) return;
+      loadBooks(getSelectedBookTitle() || null);
+    }
+
     async function loadBooks(seleccionar) {
       const retryBtn = $('retryBooksBtn');
+      const estado = $('estadoLibros');
+      if (estado) estado.textContent = 'Actualizando lista…';
 
       // 1) Se muestra al instante la lista guardada en este dispositivo
       const cache = lsGet('librosCache', null);
@@ -1633,6 +1648,7 @@
 
       if (!navigator.onLine) {
         retryBtn.style.display = 'block';
+        if (estado) estado.textContent = 'Sin conexión. Se muestra la lista guardada.';
         if (!cache) {
           $('bookSelect').innerHTML = '<option value="">Sin conexión y sin lista guardada</option>';
         } else {
@@ -1641,11 +1657,20 @@
         return;
       }
 
-      // 2) Se actualiza desde el servidor
+      // 2) Se actualiza desde el servidor (solo si hay dirección guardada)
+      if (!API) {
+        retryBtn.style.display = 'block';
+        if (estado) estado.textContent = 'Falta la dirección de la aplicación. Toca Reintentar para agregarla.';
+        if (!cache) {
+          $('bookSelect').innerHTML = '<option value="">Sin lista guardada: agrega la dirección con Reintentar</option>';
+        }
+        return;
+      }
       try {
         const r = await apiGet({ action: 'libros' });
         if (!Array.isArray(r)) throw new Error((r && r.error) || 'Respuesta inválida');
         retryBtn.style.display = 'none';
+        if (estado) estado.textContent = 'Lista actualizada.';
         lsSet('librosCache', r);
 
         const antes = avanceActual;
@@ -1661,6 +1686,7 @@
         console.error('Error al cargar libros:', err);
         // Siempre se permite reintentar, incluso si mostramos datos guardados.
         retryBtn.style.display = 'block';
+        if (estado) estado.textContent = 'No se pudo actualizar: ' + (err && err.message ? err.message : 'error de red') + '.';
         if (!cache) {
           $('bookSelect').innerHTML = '<option value="">No se pudieron cargar los libros</option>';
           toast('No se pudieron cargar los libros. Comprueba la conexión e inténtalo de nuevo.');
@@ -2238,7 +2264,11 @@
     }
 
     async function sincronizar() {
-      if (sincronizando || !API || !navigator.onLine) return;
+      if (sincronizando || !navigator.onLine) return;
+      if (!API) {
+        // Hay sesiones por enviar y no hay dirección: se pide una sola vez por apertura.
+        if (!leerCola().length || !pedirDireccion()) return;
+      }
       let cola = leerCola();
       if (!cola.length) return;
       sincronizando = true;
@@ -2489,7 +2519,8 @@
     function cerrarFin() { $('fin').hidden = true; }
     document.addEventListener('keydown', function(e) { if (e.key === 'Escape') cerrarFin(); });
 
-    if (API) iniciar();
+    // Sin dirección guardada la app abre igual: iniciar() ya no depende de API.
+    iniciar();
   </script>
 <script>
 const SKY_R=Math.PI/180, SKY_LAT=26+52/60, SKY_LON=-(105+51/60);
