@@ -307,7 +307,7 @@
         <option value="">Cargando libros...</option>
       </select>
       <button type="button" class="btn-retry" id="retryBooksBtn" onclick="reintentarLibros()">Reintentar</button>
-      <div id="estadoLibros" aria-live="polite" style="font-size:0.78rem;color:var(--text-secondary);margin-top:6px;min-height:1em"></div>
+      <div id="estadoLibros" aria-live="polite" style="font-size:0.78rem;color:var(--text-secondary);margin-top:6px;min-height:1em;display:none"></div>
       <small id="bookLockHint" hidden style="color: var(--text-secondary); font-size: 0.72rem;">El libro queda fijado durante la sesión.</small>
 
       <div id="newBookInputContainer" style="display: none;">
@@ -1634,7 +1634,7 @@
     async function loadBooks(seleccionar) {
       const retryBtn = $('retryBooksBtn');
       const estado = $('estadoLibros');
-      if (estado) estado.textContent = 'Actualizando lista…';
+      if (estado) { estado.style.display = ''; estado.textContent = 'Actualizando lista…'; }
 
       // 1) Se muestra al instante la lista guardada en este dispositivo
       const cache = lsGet('librosCache', null);
@@ -1648,7 +1648,7 @@
 
       if (!navigator.onLine) {
         retryBtn.style.display = 'block';
-        if (estado) estado.textContent = 'Sin conexión. Se muestra la lista guardada.';
+        if (estado) { estado.style.display = ''; estado.textContent = 'Sin conexión. Se muestra la lista guardada.'; }
         if (!cache) {
           $('bookSelect').innerHTML = '<option value="">Sin conexión y sin lista guardada</option>';
         } else {
@@ -1660,7 +1660,7 @@
       // 2) Se actualiza desde el servidor (solo si hay dirección guardada)
       if (!API) {
         retryBtn.style.display = 'block';
-        if (estado) estado.textContent = 'Falta la dirección de la aplicación. Toca Reintentar para agregarla.';
+        if (estado) { estado.style.display = ''; estado.textContent = 'Falta la dirección de la aplicación. Toca Reintentar para agregarla.'; }
         if (!cache) {
           $('bookSelect').innerHTML = '<option value="">Sin lista guardada: agrega la dirección con Reintentar</option>';
         }
@@ -1670,7 +1670,8 @@
         const r = await apiGet({ action: 'libros' });
         if (!Array.isArray(r)) throw new Error((r && r.error) || 'Respuesta inválida');
         retryBtn.style.display = 'none';
-        if (estado) estado.textContent = 'Lista actualizada.';
+        // Actualizado: no se muestra nada, la ficha queda compacta como antes.
+        if (estado) { estado.textContent = ''; estado.style.display = 'none'; }
         lsSet('librosCache', r);
 
         const antes = avanceActual;
@@ -1689,7 +1690,7 @@
         const amable = err && err.name === 'AbortError' ? 'el servidor no respondió a tiempo'
           : err && /Failed to fetch/i.test(err.message || '') ? 'no se pudo conectar con el servidor'
           : (err && err.message ? err.message : 'error de red');
-        if (estado) estado.textContent = 'No se pudo actualizar: ' + amable + '.';
+        if (estado) { estado.style.display = ''; estado.textContent = 'No se pudo actualizar: ' + amable + '.'; }
         if (!cache) {
           $('bookSelect').innerHTML = '<option value="">No se pudieron cargar los libros</option>';
           toast('No se pudieron cargar los libros. Comprueba la conexión e inténtalo de nuevo.');
