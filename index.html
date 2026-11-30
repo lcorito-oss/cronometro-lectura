@@ -753,6 +753,9 @@
       } else {
         if (isRunning) pintarReloj();
         renderRitmo();
+        // Al volver a la app se actualiza también el resumen diario, para que
+        // la racha y el récord sean los mismos en cada dispositivo.
+        loadResumen();
         sincronizar();
       }
     });
@@ -1672,6 +1675,10 @@
         retryBtn.style.display = 'none';
         // Actualizado: no se muestra nada, la ficha queda compacta como antes.
         if (estado) { estado.textContent = ''; estado.style.display = 'none'; }
+        // La lista y el ritmo van juntos: al actualizar la lista se actualiza
+        // también el resumen diario, para que la racha y el récord sean los
+        // mismos en cada dispositivo.
+        loadResumen();
         lsSet('librosCache', r);
 
         const antes = avanceActual;
