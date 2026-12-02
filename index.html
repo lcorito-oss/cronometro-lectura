@@ -81,6 +81,7 @@
     .progress-pages .falta-txt { color: var(--text-secondary); font-weight: 400; }
     .progress-pages b { color: var(--accent-green); }
     .ultima-sesion { font-size: 0.72rem; color: var(--text-secondary); margin-top: 4px; text-align: center; }
+    .libro-autor { font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px; text-align: center; }
     .total-pages-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.85rem; color: var(--text-secondary); }
     .total-pages-row[hidden] { display: none; }
     .total-pages-row input { width: 76px; background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 4px 8px; text-align: center; font-size: 0.9rem; }
@@ -306,6 +307,7 @@
       <select id="bookSelect" onchange="handleBookSelectChange()">
         <option value="">Cargando libros...</option>
       </select>
+      <div class="libro-autor" id="libroAutorText" hidden></div>
       <button type="button" class="btn-retry" id="retryBooksBtn" onclick="reintentarLibros()">Reintentar</button>
       <div id="estadoLibros" aria-live="polite" style="font-size:0.78rem;color:var(--text-secondary);margin-top:6px;min-height:1em;display:none"></div>
       <small id="bookLockHint" hidden style="color: var(--text-secondary); font-size: 0.72rem;">El libro queda fijado durante la sesión.</small>
@@ -663,7 +665,6 @@
       formatoElegido = true;
       guardarFormatoLibro(getSelectedBookTitle(), f);
       quitarPendienteConfirmar(getSelectedBookTitle(), 'formato');
-      enviarDatosLibro(getSelectedBookTitle());
       try { localStorage.setItem('formatoLectura', f); } catch (e) {}
       aplicarFormatoLectura();
     }
@@ -695,7 +696,6 @@
       $('totalPagesInput').addEventListener('blur', function() {
         quitarPendienteConfirmar(getSelectedBookTitle(), 'paginas');
         actualizarPaginasLibro();
-        enviarDatosLibro(getSelectedBookTitle());
       });
       $('paginaActualInput').addEventListener('input', paginaActualAAvance);
       $('kindleLabel').addEventListener('click', mostrarSelectorFormato);
@@ -1692,9 +1692,6 @@
         const eleccion = cache ? ($('bookSelect').value || seleccionar) : seleccionar;
         booksData = r;
         sembrarDatosLibros();
-        // Si al teclear el formato o las páginas no había conexión, aquí se
-        // mandan los datos pendientes del libro seleccionado.
-        enviarDatosLibro(getSelectedBookTitle());
         aplicarPendientesALibros();
         poblarLibros(eleccion);
         const param = aplicarParamLibro();
@@ -1730,6 +1727,7 @@
         // Libro nuevo: todavía no tiene aparato guardado, se muestra el selector.
         formatoElegido = false;
         aplicarFormatoLectura();
+        actualizarAutorLibro();
         $('kpiAvgDaily').innerText = '0 min';
         previewAvance();
         // Sin libro todavía no hay promedio: los arcos de TOTAL y PROM/DÍA van a 0,
@@ -1762,6 +1760,7 @@
       $('newProgressInput').value = avanceActual;
       $('totalPagesInput').value = paginasTotalesDe(title) || '';
       aplicarFormatoLibro(title);
+      actualizarAutorLibro();
 
       previewAvance();
       pintarMarcoLibro();
@@ -1832,8 +1831,7 @@
       const formatos = leerFormatosPorLibro();
       const paginas = leerPaginasTotales();
       const pendientes = leerPendientesConfirmar();
-      const enviados = leerDatosLibroEnviados();
-      let cambioF = false, cambioP = false, cambioPend = false, cambioEnv = false;
+      let cambioF = false, cambioP = false, cambioPend = false;
       booksData.forEach(function(b) {
         if (!b || !b.title) return;
         const f = (typeof b.formato === 'string')
@@ -1843,49 +1841,17 @@
           formatos[b.title] = f; cambioF = true;
           pendientes[b.title] = pendientes[b.title] || {};
           if (!pendientes[b.title].formato) { pendientes[b.title].formato = true; cambioPend = true; }
-          // Viene del puente: no hace falta devolverlo.
-          const env = enviados[b.title] || {};
-          if (env.formato !== f) { env.formato = f; enviados[b.title] = env; cambioEnv = true; }
         }
         const tp = Number(b.totalPages);
         if (isFinite(tp) && tp > 0 && !paginas[b.title]) {
           paginas[b.title] = Math.floor(tp); cambioP = true;
           pendientes[b.title] = pendientes[b.title] || {};
           if (!pendientes[b.title].paginas) { pendientes[b.title].paginas = true; cambioPend = true; }
-          // Viene del puente: no hace falta devolverlo.
-          const env = enviados[b.title] || {};
-          if (env.totalPages !== Math.floor(tp)) { env.totalPages = Math.floor(tp); enviados[b.title] = env; cambioEnv = true; }
         }
       });
       if (cambioF) lsSet('formatosPorLibro', formatos);
       if (cambioP) lsSet('paginasTotales', paginas);
       if (cambioPend) lsSet('pendienteConfirmar', pendientes);
-      if (cambioEnv) lsSet('datosLibroEnviados', enviados);
-    }
-    // Datos del libro ya enviados al puente (por título): lo último que se
-    // mandó a la pestaña "Libros". Solo se envía cuando algo cambió.
-    function leerDatosLibroEnviados() { return lsGet('datosLibroEnviados', {}) || {}; }
-    // Manda el formato y las páginas totales del libro a la pestaña "Libros"
-    // para que los demás aparatos los reciban solos. Si no hay conexión o no
-    // hay dirección guardada, no pasa nada: se reintenta al actualizar la
-    // lista o al volver a tocar el formato o las páginas.
-    async function enviarDatosLibro(titulo) {
-      if (!titulo || !navigator.onLine || !API) return;
-      const formato = formatoDeLibro(titulo);
-      const total = paginasTotalesDe(titulo);
-      if (!formato && !total) return;
-      const enviados = leerDatosLibroEnviados()[titulo] || {};
-      if (enviados.formato === formato && enviados.totalPages === total) return;
-      try {
-        const r = await apiPost({ action: 'datosLibro', bookTitle: titulo, formato: formato, totalPages: total });
-        if (r && r.ok) {
-          const mapa = leerDatosLibroEnviados();
-          mapa[titulo] = { formato: formato, totalPages: total };
-          lsSet('datosLibroEnviados', mapa);
-        }
-      } catch (e) {
-        console.error('No se pudieron enviar los datos del libro:', e);
-      }
     }
     // Al elegir un libro, el aparato es el que se guardó para ese libro;
     // si el libro aún no tiene, se muestra el selector para elegirlo.
@@ -1902,6 +1868,24 @@
       }
       try { localStorage.setItem('formatoLectura', formatoLectura); } catch (e) {}
       aplicarFormatoLectura();
+    }
+    // Autor del libro, en letras chiquitas abajo del título: viene de la hoja
+    // (pestaña "Libros", columna Autor). Si la hoja no lo trae, no se muestra.
+    function autorDeLibro(titulo) {
+      if (!titulo) return '';
+      const b = booksData.find(function(x) { return x.title === titulo; });
+      if (!b) return '';
+      const a = String(b.autor || '').trim();
+      if (a) return a;
+      const a2 = String(b.author || '').trim();
+      return (a2 && a2 !== 'En lectura') ? a2 : '';
+    }
+    function actualizarAutorLibro() {
+      const el = $('libroAutorText');
+      if (!el) return;
+      const autor = ($('bookSelect').value === '__NEW__') ? '' : autorDeLibro(getSelectedBookTitle());
+      el.textContent = autor;
+      el.hidden = !autor;
     }
     // Ritmo en págs/hora: páginas leídas hasta el avance / minutos totales del libro.
     // Los minutos son los de metricas + las sesiones pendientes de enviar (igual que
