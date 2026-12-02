@@ -663,6 +663,7 @@
       formatoElegido = true;
       guardarFormatoLibro(getSelectedBookTitle(), f);
       quitarPendienteConfirmar(getSelectedBookTitle(), 'formato');
+      enviarDatosLibro(getSelectedBookTitle());
       try { localStorage.setItem('formatoLectura', f); } catch (e) {}
       aplicarFormatoLectura();
     }
@@ -694,6 +695,7 @@
       $('totalPagesInput').addEventListener('blur', function() {
         quitarPendienteConfirmar(getSelectedBookTitle(), 'paginas');
         actualizarPaginasLibro();
+        enviarDatosLibro(getSelectedBookTitle());
       });
       $('paginaActualInput').addEventListener('input', paginaActualAAvance);
       $('kindleLabel').addEventListener('click', mostrarSelectorFormato);
@@ -1690,6 +1692,9 @@
         const eleccion = cache ? ($('bookSelect').value || seleccionar) : seleccionar;
         booksData = r;
         sembrarDatosLibros();
+        // Si al teclear el formato o las páginas no había conexión, aquí se
+        // mandan los datos pendientes del libro seleccionado.
+        enviarDatosLibro(getSelectedBookTitle());
         aplicarPendientesALibros();
         poblarLibros(eleccion);
         const param = aplicarParamLibro();
@@ -1827,7 +1832,8 @@
       const formatos = leerFormatosPorLibro();
       const paginas = leerPaginasTotales();
       const pendientes = leerPendientesConfirmar();
-      let cambioF = false, cambioP = false, cambioPend = false;
+      const enviados = leerDatosLibroEnviados();
+      let cambioF = false, cambioP = false, cambioPend = false, cambioEnv = false;
       booksData.forEach(function(b) {
         if (!b || !b.title) return;
         const f = (typeof b.formato === 'string')
@@ -1837,17 +1843,49 @@
           formatos[b.title] = f; cambioF = true;
           pendientes[b.title] = pendientes[b.title] || {};
           if (!pendientes[b.title].formato) { pendientes[b.title].formato = true; cambioPend = true; }
+          // Viene del puente: no hace falta devolverlo.
+          const env = enviados[b.title] || {};
+          if (env.formato !== f) { env.formato = f; enviados[b.title] = env; cambioEnv = true; }
         }
         const tp = Number(b.totalPages);
         if (isFinite(tp) && tp > 0 && !paginas[b.title]) {
           paginas[b.title] = Math.floor(tp); cambioP = true;
           pendientes[b.title] = pendientes[b.title] || {};
           if (!pendientes[b.title].paginas) { pendientes[b.title].paginas = true; cambioPend = true; }
+          // Viene del puente: no hace falta devolverlo.
+          const env = enviados[b.title] || {};
+          if (env.totalPages !== Math.floor(tp)) { env.totalPages = Math.floor(tp); enviados[b.title] = env; cambioEnv = true; }
         }
       });
       if (cambioF) lsSet('formatosPorLibro', formatos);
       if (cambioP) lsSet('paginasTotales', paginas);
       if (cambioPend) lsSet('pendienteConfirmar', pendientes);
+      if (cambioEnv) lsSet('datosLibroEnviados', enviados);
+    }
+    // Datos del libro ya enviados al puente (por título): lo último que se
+    // mandó a la pestaña "Libros". Solo se envía cuando algo cambió.
+    function leerDatosLibroEnviados() { return lsGet('datosLibroEnviados', {}) || {}; }
+    // Manda el formato y las páginas totales del libro a la pestaña "Libros"
+    // para que los demás aparatos los reciban solos. Si no hay conexión o no
+    // hay dirección guardada, no pasa nada: se reintenta al actualizar la
+    // lista o al volver a tocar el formato o las páginas.
+    async function enviarDatosLibro(titulo) {
+      if (!titulo || !navigator.onLine || !API) return;
+      const formato = formatoDeLibro(titulo);
+      const total = paginasTotalesDe(titulo);
+      if (!formato && !total) return;
+      const enviados = leerDatosLibroEnviados()[titulo] || {};
+      if (enviados.formato === formato && enviados.totalPages === total) return;
+      try {
+        const r = await apiPost({ action: 'datosLibro', bookTitle: titulo, formato: formato, totalPages: total });
+        if (r && r.ok) {
+          const mapa = leerDatosLibroEnviados();
+          mapa[titulo] = { formato: formato, totalPages: total };
+          lsSet('datosLibroEnviados', mapa);
+        }
+      } catch (e) {
+        console.error('No se pudieron enviar los datos del libro:', e);
+      }
     }
     // Al elegir un libro, el aparato es el que se guardó para ese libro;
     // si el libro aún no tiene, se muestra el selector para elegirlo.
