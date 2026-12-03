@@ -665,6 +665,7 @@
       formatoElegido = true;
       guardarFormatoLibro(getSelectedBookTitle(), f);
       quitarPendienteConfirmar(getSelectedBookTitle(), 'formato');
+      enviarDatosLibro(getSelectedBookTitle());
       try { localStorage.setItem('formatoLectura', f); } catch (e) {}
       aplicarFormatoLectura();
     }
@@ -695,6 +696,7 @@
       });
       $('totalPagesInput').addEventListener('blur', function() {
         quitarPendienteConfirmar(getSelectedBookTitle(), 'paginas');
+        enviarDatosLibro(getSelectedBookTitle());
         actualizarPaginasLibro();
       });
       $('paginaActualInput').addEventListener('input', paginaActualAAvance);
@@ -1694,6 +1696,7 @@
         sembrarDatosLibros();
         aplicarPendientesALibros();
         poblarLibros(eleccion);
+        reponerDatosLibroEnHoja();
         const param = aplicarParamLibro();
         const sel = booksData.find(b => b.title === $('bookSelect').value);
         if (!cache || param || !sel || sel.progress !== antes) handleBookSelectChange();
@@ -1886,6 +1889,33 @@
       const autor = ($('bookSelect').value === '__NEW__') ? '' : autorDeLibro(getSelectedBookTitle());
       el.textContent = autor;
       el.hidden = !autor;
+    }
+    // Manda el formato y las páginas del libro a la hoja (acción datosLibro):
+    // así lo que se confirma en este aparato llega a la pestaña "Libros" y
+    // los demás aparatos lo toman de ahí. Si no hay conexión o no hay dirección,
+    // no pasa nada: el dato queda guardado en este aparato y se reintenta en
+    // la próxima carga de la lista.
+    async function enviarDatosLibro(titulo) {
+      if (!titulo || titulo === '__NEW__' || !API) return;
+      const formato = formatoDeLibro(titulo) || '';
+      const paginas = paginasTotalesDe(titulo) || 0;
+      if (!formato && !paginas) return;
+      try {
+        await apiPost({ action: 'datosLibro', bookTitle: titulo, formato: formato, totalPages: paginas });
+      } catch (e) {
+        console.warn('No se pudo mandar los datos del libro a la hoja:', e);
+      }
+    }
+    // Si en este aparato hay formato o páginas que la hoja aún no tiene
+    // (por ejemplo, se confirmaron sin conexión), se mandan a la hoja ahora.
+    function reponerDatosLibroEnHoja() {
+      const titulo = getSelectedBookTitle();
+      if (!titulo || titulo === '__NEW__') return;
+      const b = booksData.find(function(x) { return x.title === titulo; });
+      if (!b) return;
+      const faltaFormato = formatoDeLibro(titulo) && !b.formato;
+      const faltanPaginas = paginasTotalesDe(titulo) && !b.totalPages;
+      if (faltaFormato || faltanPaginas) enviarDatosLibro(titulo);
     }
     // Ritmo en págs/hora: páginas leídas hasta el avance / minutos totales del libro.
     // Los minutos son los de metricas + las sesiones pendientes de enviar (igual que
