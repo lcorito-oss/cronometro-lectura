@@ -230,7 +230,10 @@
     .ritmo[open] summary > span:first-child::after { content: ' ▴'; }
     #ritmoResumen { color: var(--accent-amber); letter-spacing: 0; text-transform: none; font-size: 0.85rem; }
     .ritmo-body { padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
-    .barras { display: flex; gap: 8px; align-items: flex-end; height: 120px; }
+    .barras { display: flex; gap: 8px; align-items: flex-end; height: 120px; position: relative; }
+    .barras-linea { position: absolute; pointer-events: none; z-index: 2; overflow: visible; }
+    .barras-linea polyline { fill: none; stroke: var(--accent-amber); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .barras-linea circle { fill: var(--accent-amber); stroke: var(--bg-color); stroke-width: 1.5; }
     .barra-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
     .barra-val { font-size: 0.65rem; color: var(--text-secondary); min-height: 0.8rem; }
     .barra-track { position: relative; flex: 1; width: 100%; display: flex; align-items: flex-end; background: rgba(255, 255, 255, 0.05); border-radius: 6px; overflow: hidden; }
@@ -763,6 +766,7 @@
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoMetaDiaria(); }).observe($('metaDiariaCard'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoMetaAnual(); }).observe($('metaAnualCard'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoMetaSemanal(); }).observe($('metaSemanalCard'));
+      if (window.ResizeObserver) new ResizeObserver(function() { pintarLineaPaginas(); }).observe($('ritmoBarras'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoTotal(); }).observe($('totalCard'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoPromDia(); }).observe($('promCard'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoLibro(); }).observe($('libroCard'));
@@ -2621,6 +2625,44 @@
       return html;
     }
 
+    let ultimosDiasRitmo = [];
+    // Línea de páginas sobre las barras de minutos: gráfica doble en el mismo
+    // espacio. Cada punto va centrado en su día y su altura es páginas del día /
+    // máximo de páginas de los 7 días (escala propia, como en una gráfica doble).
+    // Se repinta al renderizar y al cambiar el tamaño, porque la posición de las
+    // barras se mide en pantalla.
+    function pintarLineaPaginas() {
+      const svg = $('ritmoLineaSvg');
+      if (!svg) return;
+      const dias = ultimosDiasRitmo;
+      const maxP = Math.max.apply(null, dias.map(function(x) { return x.p || 0; }));
+      if (!maxP || dias.length === 0) { svg.style.display = 'none'; return; }
+      svg.style.display = '';
+      const barras = $('ritmoBarras');
+      const tracks = barras.querySelectorAll('.barra-track');
+      if (tracks.length !== dias.length) return;
+      const rb = barras.getBoundingClientRect();
+      const r0 = tracks[0].getBoundingClientRect();
+      const rN = tracks[tracks.length - 1].getBoundingClientRect();
+      const left = r0.left - rb.left;
+      const top = r0.top - rb.top;
+      const w = rN.right - r0.left;
+      const h = r0.height;
+      svg.setAttribute('width', w);
+      svg.setAttribute('height', h);
+      svg.style.left = left + 'px';
+      svg.style.top = top + 'px';
+      const pts = [];
+      for (let i = 0; i < dias.length; i++) {
+        const rt = tracks[i].getBoundingClientRect();
+        const cx = rt.left + rt.width / 2 - r0.left;
+        const cy = h * (1 - (dias[i].p || 0) / maxP);
+        pts.push([cx, cy]);
+      }
+      $('ritmoLinea').setAttribute('points', pts.map(function(p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '));
+      $('ritmoLineaPuntos').innerHTML = pts.map(function(p) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.5"/>'; }).join('');
+    }
+
     // Páginas leídas en la semana actual (lunes a hoy): el mismo total del reto.
     function paginasSemanaActual() {
       const pagDia = paginasPorDia();
@@ -2669,12 +2711,14 @@
           '<div class="meta-linea" style="bottom:' + Math.min(99, metas.diaria / max * 100) + '%"></div></div>' +
           '<span class="barra-dia' + (x.hoy ? ' hoy' : '') + '">' + x.letra + '</span>' +
           '<span class="barra-pags">' + (x.p ? x.p : '') + '</span></div>';
-      }).join('');
+      }).join('') + '<svg class="barras-linea" id="ritmoLineaSvg" aria-hidden="true"><polyline id="ritmoLinea" points=""/><g id="ritmoLineaPuntos"></g></svg>';
+      ultimosDiasRitmo = dias;
+      pintarLineaPaginas();
 
       $('ritmoLeyenda').innerHTML = '<span><i class="ley-linea"></i>Meta ' + metas.diaria + ' min</span><span>Vueltas:</span>' +
         ['1.ª', '2.ª', '3.ª', '4.ª'].map(function(t, i) {
           return '<span><i class="ley-punto" style="background:' + COLORES_VUELTA[i] + '"></i>' + t + '</span>';
-        }).join('') + '<span><i class="ley-punto" style="background:var(--accent-amber)"></i>págs</span>';
+        }).join('') + '<span><i class="ley-linea" style="border-top:2px solid var(--accent-amber)"></i>págs</span>';
 
       const rv = hoy / metas.diaria;
       const vueltasHoy = Math.floor(rv);
