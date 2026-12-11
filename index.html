@@ -240,6 +240,7 @@
     .seg + .seg { border-top: 1px solid rgba(0, 0, 0, 0.35); }
     .barra-dia { font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); }
     .barra-dia.hoy { color: var(--accent-green); }
+    .barra-pags { font-size: 0.65rem; color: var(--accent-amber); min-height: 0.8rem; }
     .ritmo .minutos-group input { font-size: 1rem; }   /* metas: números como los del tiempo Kindle */
     .ritmo-fila { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 0.9rem; }
 
@@ -455,7 +456,7 @@
     <details class="ritmo" id="ritmo">
       <summary><span>Mi ritmo</span><span id="ritmoResumen"></span></summary>
       <div class="ritmo-body">
-        <div class="barras" id="ritmoBarras" role="img" aria-label="Minutos leídos en los últimos 7 días"></div>
+        <div class="barras" id="ritmoBarras" role="img" aria-label="Minutos y páginas leídos en los últimos 7 días"></div>
         <div class="leyenda" id="ritmoLeyenda"></div>
         <div class="ritmo-fila"><span class="selector-label">Hoy</span><span id="ritmoHoy">0 / 30 min</span></div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoHoyBar"></div><div class="progress-bar-gain" id="ritmoHoyExtra"></div></div>
@@ -2598,6 +2599,7 @@
 
     function renderRitmo() {
       const d = minutosPorDia();
+      const pd = paginasPorDia();
       const metas = leerMetas();
       // minHoyGuardados es solo lo guardado (el gusanito le suma la sesión en curso);
       // "hoy" en cambio la incluye, para que "Hoy", su barra, la barra de hoy y la
@@ -2619,19 +2621,20 @@
         const m = d[f] || 0;
         semana += m;
         max = Math.max(max, m);
-        dias.push({ m: m, letra: letras[new Date(f + 'T00:00:00').getDay()], hoy: i === 0 });
+        dias.push({ m: m, letra: letras[new Date(f + 'T00:00:00').getDay()], hoy: i === 0, p: Math.floor(pd[f] || 0) });
       }
       $('ritmoBarras').innerHTML = dias.map(function(x) {
         return '<div class="barra-col"><span class="barra-val">' + (x.m || '') + '</span>' +
           '<div class="barra-track"><div class="barra" style="height:' + Math.round(x.m / max * 100) + '%">' + segmentosBarra(x.m, metas.diaria) + '</div>' +
           '<div class="meta-linea" style="bottom:' + Math.min(99, metas.diaria / max * 100) + '%"></div></div>' +
-          '<span class="barra-dia' + (x.hoy ? ' hoy' : '') + '">' + x.letra + '</span></div>';
+          '<span class="barra-dia' + (x.hoy ? ' hoy' : '') + '">' + x.letra + '</span>' +
+          '<span class="barra-pags">' + (x.p ? x.p : '') + '</span></div>';
       }).join('');
 
       $('ritmoLeyenda').innerHTML = '<span><i class="ley-linea"></i>Meta ' + metas.diaria + ' min</span><span>Vueltas:</span>' +
         ['1.ª', '2.ª', '3.ª', '4.ª'].map(function(t, i) {
           return '<span><i class="ley-punto" style="background:' + COLORES_VUELTA[i] + '"></i>' + t + '</span>';
-        }).join('');
+        }).join('') + '<span><i class="ley-punto" style="background:var(--accent-amber)"></i>págs</span>';
 
       const rv = hoy / metas.diaria;
       const vueltasHoy = Math.floor(rv);
