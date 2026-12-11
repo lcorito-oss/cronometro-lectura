@@ -470,7 +470,7 @@
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoHoyBar"></div><div class="progress-bar-gain" id="ritmoHoyExtra"></div></div>
         <div class="ritmo-fila"><span class="selector-label">Últimos 7 días</span><span id="ritmoSemana">0 min</span></div>
         <div class="ritmo-fila"><span class="selector-label">Reto semanal</span><span id="retoSemanal">0 / 200 págs</span></div>
-        <div class="progress-bar-bg"><div class="progress-bar-fill" id="retoSemanalBar"></div></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="retoSemanalBar"></div><div class="progress-bar-gain" id="retoSemanalExtra"></div></div>
         <div class="ritmo-fila"><span class="selector-label">Terminados <span id="ritmoAnio"></span></span><span id="ritmoLibros">0 / 24</span></div>
         <div class="fila-doble fila-triple">
           <div class="minutos-group" id="metaDiariaCard">
@@ -2737,7 +2737,15 @@
       const metaSem = metas.semanal;
       const cumplido = pagsSemana >= metaSem;
       $('retoSemanal').textContent = pagsSemana + ' / ' + metaSem + ' págs' + (cumplido ? ' · 🏆' : '');
-      $('retoSemanalBar').style.width = Math.min(100, pagsSemana / metaSem * 100) + '%';
+      const rvSem = pagsSemana / metaSem;
+      const vueltasSem = Math.floor(rvSem);
+      const barraReto = $('retoSemanalBar');
+      const extraReto = $('retoSemanalExtra');
+      barraReto.style.width = Math.min(100, rvSem * 100) + '%';
+      barraReto.style.background = vueltasSem >= 1 ? COLORES_VUELTA[(vueltasSem - 1) % 4] : '';
+      extraReto.style.width = vueltasSem >= 1 ? Math.round((rvSem - vueltasSem) * 100) + '%' : '0%';
+      extraReto.style.background = COLORES_VUELTA[vueltasSem % 4];
+      extraReto.style.opacity = 1;
       const r = lsGet('resumenCache', {});
       $('ritmoAnio').textContent = r.anio || new Date().getFullYear();
       const term = terminadosAnio();
