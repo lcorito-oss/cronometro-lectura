@@ -77,6 +77,7 @@
     .progress-bar-fill, .progress-bar-gain { position: absolute; top: 0; height: 100%; transition: width 0.4s ease, left 0.4s ease; }
     .progress-bar-fill { left: 0; width: 0%; background-color: var(--accent-green); }
     #retoSemanalBar { background-color: #19d98b; }
+    #ritmoLibrosBar { background-color: #19d98b; }
     .progress-bar-gain { left: 0; width: 0%; background-color: var(--accent-gain); opacity: 0.55; }
     .progress-pill { background-color: rgba(0, 255, 136, 0.12); color: var(--accent-green); padding: 2px 8px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; }
     .progress-pages { font-size: 0.75rem; color: var(--text-primary); font-weight: 600; margin-top: 6px; white-space: nowrap; cursor: pointer; text-align: center; }
@@ -472,6 +473,7 @@
         <div class="ritmo-fila"><span class="selector-label">Reto semanal</span><span id="retoSemanal">0 / 200 págs</span></div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="retoSemanalBar"></div><div class="progress-bar-gain" id="retoSemanalExtra"></div></div>
         <div class="ritmo-fila"><span class="selector-label">Terminados <span id="ritmoAnio"></span></span><span id="ritmoLibros">0 / 24</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoLibrosBar"></div><div class="progress-bar-gain" id="ritmoLibrosExtra"></div></div>
         <div class="fila-doble fila-triple">
           <div class="minutos-group" id="metaDiariaCard">
             <label class="selector-label" for="metaDiariaInput">Diaria</label>
@@ -2750,6 +2752,15 @@
       $('ritmoAnio').textContent = r.anio || new Date().getFullYear();
       const term = terminadosAnio();
       $('ritmoLibros').textContent = term + ' / ' + metas.anual + (term >= metas.anual ? ' · 🏆' : '');
+      const rvLib = term / metas.anual;
+      const vueltasLib = Math.floor(rvLib);
+      const barraLib = $('ritmoLibrosBar');
+      const extraLib = $('ritmoLibrosExtra');
+      barraLib.style.width = Math.min(100, rvLib * 100) + '%';
+      barraLib.style.background = vueltasLib >= 1 ? COLORES_VUELTA[(vueltasLib - 1) % 4] : '';
+      extraLib.style.width = vueltasLib >= 1 ? Math.round((rvLib - vueltasLib) * 100) + '%' : '0%';
+      extraLib.style.background = COLORES_VUELTA[vueltasLib % 4];
+      extraLib.style.opacity = 1;
       pintarMarcoMetaDiaria();
       pintarMarcoMetaAnual();
       pintarMarcoMetaSemanal();
