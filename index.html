@@ -2728,7 +2728,7 @@
 
       const rv = hoy / metas.diaria;
       const vueltasHoy = Math.floor(rv);
-      $('ritmoHoy').textContent = hoy + ' / ' + metas.diaria + ' min' + (vueltasHoy >= 1 ? ' · 🏆' : '') + (vueltasHoy >= 2 ? ' · ×' + vueltasHoy : '');
+      $('ritmoHoy').textContent = hoy + ' / ' + metas.diaria + ' min' + (vueltasHoy >= 1 ? ' · 🏆' : '');
       const barraHoy = $('ritmoHoyBar');
       const extraHoy = $('ritmoHoyExtra');
       barraHoy.style.width = Math.min(100, rv * 100) + '%';
