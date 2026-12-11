@@ -250,6 +250,7 @@
     .barra-dia { font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); }
     .barra-dia.hoy { color: var(--accent-green); }
     .barra-pags { font-size: 0.65rem; color: var(--accent-amber); min-height: 0.8rem; }
+    .ritmo-resumen7 { text-align: center; font-size: 0.9rem; margin: 2px 0 8px; }
     .ritmo .minutos-group input { font-size: 1rem; }   /* metas: números como los del tiempo Kindle */
     .ritmo-fila { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 0.9rem; }
 
@@ -465,11 +466,11 @@
     <details class="ritmo" id="ritmo">
       <summary><span>Mi ritmo</span><span id="ritmoResumen"></span></summary>
       <div class="ritmo-body">
+        <div class="ritmo-resumen7" id="ritmoResumen7">Últimos 7 días</div>
         <div class="barras" id="ritmoBarras" role="img" aria-label="Minutos y páginas leídos en los últimos 7 días"></div>
         <div class="leyenda" id="ritmoLeyenda"></div>
         <div class="ritmo-fila"><span class="selector-label">Hoy</span><span id="ritmoHoy">0 / 30 min</span></div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoHoyBar"></div><div class="progress-bar-gain" id="ritmoHoyExtra"></div></div>
-        <div class="ritmo-fila"><span class="selector-label">Últimos 7 días</span><span id="ritmoSemana">0 min</span></div>
         <div class="ritmo-fila"><span class="selector-label">Reto semanal</span><span id="retoSemanal">0 / 200 págs</span></div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="retoSemanalBar"></div><div class="progress-bar-gain" id="retoSemanalExtra"></div></div>
         <div class="ritmo-fila"><span class="selector-label">Terminados <span id="ritmoAnio"></span></span><span id="ritmoLibros">0 / 24</span></div>
@@ -2734,7 +2735,8 @@
       extraHoy.style.width = vueltasHoy >= 1 ? Math.round((rv - vueltasHoy) * 100) + '%' : '0%';
       extraHoy.style.background = COLORES_VUELTA[vueltasHoy % 4];
       extraHoy.style.opacity = 1;
-      $('ritmoSemana').textContent = formatearMin(semana);
+      const pags7 = dias.reduce(function(a, x) { return a + (x.p || 0); }, 0);
+      $('ritmoResumen7').innerHTML = 'Últimos 7 días: <b>' + formatearMin(semana) + '</b> · <b>' + pags7 + ' págs</b>';
       const pagsSemana = paginasSemanaActual();
       const metaSem = metas.semanal;
       const cumplido = pagsSemana >= metaSem;
