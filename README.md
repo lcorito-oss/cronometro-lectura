@@ -25,8 +25,9 @@ La pestaña `Libros` contiene: A Título, B Formato, C Páginas totales y D Auto
 
 - **Hoy:** minutos registrados más el tiempo de la sesión en curso. Meta predeterminada: 30 minutos.
 - **Gráfica:** minutos y páginas estimadas de los últimos siete días móviles.
-- **Reto semanal:** páginas desde el lunes hasta hoy. Meta predeterminada: 200 páginas.
+- **Reto semanal de páginas:** suma páginas estimadas de lunes a domingo; muestra cuántas faltan y el ritmo diario necesario. Meta predeterminada: 200 páginas.
 - **Terminados:** libros que alcanzaron 100 % durante el año actual, más los libros previos definidos en `LIBROS_PREVIOS`. Meta predeterminada: 24 libros.
+- **Días de lectura:** reto semanal opcional para leer al menos un minuto en los días elegidos. Meta predeterminada: 4 días; se puede cambiar de 1 a 7. Un día cuenta al registrar al menos 1 minuto.
 - Las metas se pueden cambiar y se guardan en cada dispositivo.
 
 Las páginas se estiman multiplicando el aumento del avance porcentual por las páginas totales. Una corrección descendente no resta páginas ni hace que una subida posterior vuelva a contarlas. Si el primer avance registrado ya es mayor que 0 %, se toma como progreso desde 0; el historial previo a la app no se puede reconstruir.
