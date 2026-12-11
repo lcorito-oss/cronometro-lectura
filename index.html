@@ -2735,7 +2735,7 @@
       const pagsSemana = paginasSemanaActual();
       const metaSem = metas.semanal;
       const cumplido = pagsSemana >= metaSem;
-      $('retoSemanal').textContent = pagsSemana + ' / ' + metaSem + ' págs' + (cumplido ? ' · 🏆 ¡Reto cumplido!' : '');
+      $('retoSemanal').textContent = pagsSemana + ' / ' + metaSem + ' págs' + (cumplido ? ' · 🏆' : '');
       $('retoSemanalBar').style.width = Math.min(100, pagsSemana / metaSem * 100) + '%';
       const r = lsGet('resumenCache', {});
       $('ritmoAnio').textContent = r.anio || new Date().getFullYear();
