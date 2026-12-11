@@ -21,6 +21,7 @@
       --accent-gain: #7dffc4;
       --accent-red: #ff4757;
       --accent-amber: #ffb020;
+      --linea-paginas: #7d828c;
       --text-primary: #e1e2e6;
       --text-secondary: #9a9dab;
       --input-bg: #242632;
@@ -232,8 +233,8 @@
     .ritmo-body { padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
     .barras { display: flex; gap: 8px; align-items: flex-end; height: 120px; position: relative; }
     .barras-linea { position: absolute; pointer-events: none; z-index: 2; overflow: visible; }
-    .barras-linea polyline { fill: none; stroke: var(--accent-amber); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-    .barras-linea circle { fill: var(--accent-amber); stroke: var(--bg-color); stroke-width: 1.5; }
+    .barras-linea polyline { fill: none; stroke: var(--linea-paginas); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
+    .barras-linea circle { fill: var(--linea-paginas); stroke: var(--bg-color); stroke-width: 1.5; }
     .barra-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
     .barra-val { font-size: 0.65rem; color: var(--text-secondary); min-height: 0.8rem; }
     .barra-track { position: relative; flex: 1; width: 100%; display: flex; align-items: flex-end; background: rgba(255, 255, 255, 0.05); border-radius: 6px; overflow: hidden; }
@@ -2718,7 +2719,7 @@
       $('ritmoLeyenda').innerHTML = '<span><i class="ley-linea"></i>Meta ' + metas.diaria + ' min</span><span>Vueltas:</span>' +
         ['1.ª', '2.ª', '3.ª', '4.ª'].map(function(t, i) {
           return '<span><i class="ley-punto" style="background:' + COLORES_VUELTA[i] + '"></i>' + t + '</span>';
-        }).join('') + '<span><i class="ley-linea" style="border-top:2px solid var(--accent-amber)"></i>págs</span>';
+        }).join('') + '<span><i class="ley-linea" style="border-top:2px solid var(--linea-paginas)"></i>págs</span>';
 
       const rv = hoy / metas.diaria;
       const vueltasHoy = Math.floor(rv);
