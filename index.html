@@ -143,6 +143,9 @@
     .input-group input { text-align: right; font-family: 'JetBrains Mono', monospace; }
 
     .fila-doble { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .fila-triple { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .fila-triple .minutos-group { padding: 10px 6px; }
+    .fila-triple .selector-label { font-size: 0.7rem; letter-spacing: 0.5px; }
     .minutos-group {
       position: relative;
       display: flex;
@@ -463,9 +466,8 @@
         <div class="ritmo-fila"><span class="selector-label">Últimos 7 días</span><span id="ritmoSemana">0 min</span></div>
         <div class="ritmo-fila"><span class="selector-label">Reto semanal</span><span id="retoSemanal">0 / 200 págs</span></div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="retoSemanalBar"></div></div>
-        <div class="ritmo-fila"><span class="selector-label">Meta semanal</span><span><input type="number" class="text-input" id="metaSemanalInput" min="1" inputmode="numeric" style="width:5em;text-align:center;margin-top:0"> págs</span></div>
         <div class="ritmo-fila"><span class="selector-label">Terminados <span id="ritmoAnio"></span></span><span id="ritmoLibros">0 / 24</span></div>
-        <div class="fila-doble">
+        <div class="fila-doble fila-triple">
           <div class="minutos-group" id="metaDiariaCard">
             <label class="selector-label" for="metaDiariaInput">Meta diaria</label>
             <input type="number" id="metaDiariaInput" min="1" inputmode="numeric">
@@ -474,6 +476,16 @@
               <path id="mdBase2" pathLength="100"/>
               <path id="mdArc" pathLength="100"/>
               <path id="mdArc2" pathLength="100"/>
+            </svg>
+          </div>
+          <div class="minutos-group" id="metaSemanalCard">
+            <label class="selector-label" for="metaSemanalInput">Meta semanal</label>
+            <input type="number" id="metaSemanalInput" min="1" inputmode="numeric">
+            <svg class="avance-svg" id="metaSemanalSvg" aria-hidden="true" preserveAspectRatio="none">
+              <path id="msBase" pathLength="100"/>
+              <path id="msBase2" pathLength="100"/>
+              <path id="msArc" pathLength="100"/>
+              <path id="msArc2" pathLength="100"/>
             </svg>
           </div>
           <div class="minutos-group" id="metaAnualCard">
@@ -750,6 +762,7 @@
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoMinutos(); }).observe($('minutosCard'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoMetaDiaria(); }).observe($('metaDiariaCard'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoMetaAnual(); }).observe($('metaAnualCard'));
+      if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoMetaSemanal(); }).observe($('metaSemanalCard'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoTotal(); }).observe($('totalCard'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoPromDia(); }).observe($('promCard'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoLibro(); }).observe($('libroCard'));
@@ -1184,6 +1197,7 @@
 
     let trazoMetaDiariaPrevio = '';
     let trazoMetaAnualPrevio = '';
+    let trazoMetaSemanalPrevio = '';
     // Vuelta y fracción del arco de una meta: el arco muestra el resto de la vuelta
     // en curso con el color de esa vuelta (COLORES_VUELTA, los de la leyenda "Vueltas",
     // igual que el gusanito y la barra de "Hoy"), sobre la base de la vuelta anterior
@@ -1218,6 +1232,16 @@
       const vf = vueltaYFraccion(rv);
       const base = vf.vuelta >= 1 ? COLORES_VUELTA[(vf.vuelta - 1) % 4] : null;
       trazoMetaAnualPrevio = pintarMarcoSimetrico('metaAnualCard', 'metaAnualSvg', 'maArc', 'maArc2', vf.frac, trazoMetaAnualPrevio, COLORES_VUELTA[vf.vuelta % 4], 'maBase', 'maBase2', base);
+    }
+
+    // Arco del marco de "Meta semanal": páginas de la semana / meta semanal. Igual
+    // que la diaria y la anual: base de la vuelta anterior y vuelta en curso encima.
+    function pintarMarcoMetaSemanal() {
+      const metas = leerMetas();
+      const rv = metas.semanal > 0 ? paginasSemanaActual() / metas.semanal : 0;
+      const vf = vueltaYFraccion(rv);
+      const base = vf.vuelta >= 1 ? COLORES_VUELTA[(vf.vuelta - 1) % 4] : null;
+      trazoMetaSemanalPrevio = pintarMarcoSimetrico('metaSemanalCard', 'metaSemanalSvg', 'msArc', 'msArc2', vf.frac, trazoMetaSemanalPrevio, COLORES_VUELTA[vf.vuelta % 4], 'msBase', 'msBase2', base);
     }
 
     let trazoTotalPrevio = '';
@@ -2597,6 +2621,22 @@
       return html;
     }
 
+    // Páginas leídas en la semana actual (lunes a hoy): el mismo total del reto.
+    function paginasSemanaActual() {
+      const pagDia = paginasPorDia();
+      const lunes = lunesSemana();
+      const hoyTxt = fechaHace(0);
+      let total = 0;
+      for (let i = 0; i < 7; i++) {
+        const dd = new Date(lunes + 'T00:00:00');
+        dd.setDate(dd.getDate() + i);
+        const f = fechaLocal(dd.getTime());
+        if (f > hoyTxt) break;
+        total += pagDia[f] || 0;
+      }
+      return Math.floor(total);
+    }
+
     function renderRitmo() {
       const d = minutosPorDia();
       const pd = paginasPorDia();
@@ -2647,18 +2687,7 @@
       extraHoy.style.background = COLORES_VUELTA[vueltasHoy % 4];
       extraHoy.style.opacity = 1;
       $('ritmoSemana').textContent = formatearMin(semana);
-      const pagDia = paginasPorDia();
-      const lunes = lunesSemana();
-      const hoyTxt = fechaHace(0);
-      let pagsSemana = 0;
-      for (let i = 0; i < 7; i++) {
-        const dd = new Date(lunes + 'T00:00:00');
-        dd.setDate(dd.getDate() + i);
-        const f = fechaLocal(dd.getTime());
-        if (f > hoyTxt) break;
-        pagsSemana += pagDia[f] || 0;
-      }
-      pagsSemana = Math.floor(pagsSemana);
+      const pagsSemana = paginasSemanaActual();
       const metaSem = metas.semanal;
       const cumplido = pagsSemana >= metaSem;
       $('retoSemanal').textContent = pagsSemana + ' / ' + metaSem + ' págs' + (cumplido ? ' · 🏆 ¡Reto cumplido!' : '');
@@ -2668,6 +2697,7 @@
       $('ritmoLibros').textContent = terminadosAnio() + ' / ' + metas.anual;
       pintarMarcoMetaDiaria();
       pintarMarcoMetaAnual();
+      pintarMarcoMetaSemanal();
       pintarMarcoPromDia();
       pintarAnillo(elapsedSeconds());
     }
