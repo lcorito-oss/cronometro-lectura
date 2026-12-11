@@ -2710,8 +2710,8 @@
         return '<div class="barra-col"><span class="barra-val">' + (x.m || '') + '</span>' +
           '<div class="barra-track"><div class="barra" style="height:' + Math.round(x.m / max * 100) + '%">' + segmentosBarra(x.m, metas.diaria) + '</div>' +
           '<div class="meta-linea" style="bottom:' + Math.min(99, metas.diaria / max * 100) + '%"></div></div>' +
-          '<span class="barra-dia' + (x.hoy ? ' hoy' : '') + '">' + x.letra + '</span>' +
-          '<span class="barra-pags">' + (x.p ? x.p : '') + '</span></div>';
+          '<span class="barra-pags">' + (x.p ? x.p : '') + '</span>' +
+          '<span class="barra-dia' + (x.hoy ? ' hoy' : '') + '">' + x.letra + '</span></div>';
       }).join('') + '<svg class="barras-linea" id="ritmoLineaSvg" aria-hidden="true"><polyline id="ritmoLinea" points=""/><g id="ritmoLineaPuntos"></g></svg>';
       ultimosDiasRitmo = dias;
       pintarLineaPaginas();
