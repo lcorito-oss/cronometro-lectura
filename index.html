@@ -2739,7 +2739,8 @@
       $('retoSemanalBar').style.width = Math.min(100, pagsSemana / metaSem * 100) + '%';
       const r = lsGet('resumenCache', {});
       $('ritmoAnio').textContent = r.anio || new Date().getFullYear();
-      $('ritmoLibros').textContent = terminadosAnio() + ' / ' + metas.anual;
+      const term = terminadosAnio();
+      $('ritmoLibros').textContent = term + ' / ' + metas.anual + (term >= metas.anual ? ' · 🏆' : '');
       pintarMarcoMetaDiaria();
       pintarMarcoMetaAnual();
       pintarMarcoMetaSemanal();
