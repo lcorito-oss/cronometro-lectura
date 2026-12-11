@@ -460,6 +460,9 @@
         <div class="ritmo-fila"><span class="selector-label">Hoy</span><span id="ritmoHoy">0 / 30 min</span></div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoHoyBar"></div><div class="progress-bar-gain" id="ritmoHoyExtra"></div></div>
         <div class="ritmo-fila"><span class="selector-label">Últimos 7 días</span><span id="ritmoSemana">0 min</span></div>
+        <div class="ritmo-fila"><span class="selector-label">Reto semanal</span><span id="retoSemanal">0 / 200 págs</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="retoSemanalBar"></div></div>
+        <div class="ritmo-fila"><span class="selector-label">Meta semanal</span><span><input type="number" class="text-input" id="metaSemanalInput" min="1" inputmode="numeric" style="width:5em;text-align:center;margin-top:0"> págs</span></div>
         <div class="ritmo-fila"><span class="selector-label">Terminados <span id="ritmoAnio"></span></span><span id="ritmoLibros">0 / 24</span></div>
         <div class="fila-doble">
           <div class="minutos-group" id="metaDiariaCard">
@@ -736,7 +739,8 @@
       const metas = leerMetas();
       $('metaDiariaInput').value = metas.diaria;
       $('metaAnualInput').value = metas.anual;
-      ['metaDiariaInput', 'metaAnualInput'].forEach(function(id) {
+      $('metaSemanalInput').value = metas.semanal;
+      ['metaDiariaInput', 'metaAnualInput', 'metaSemanalInput'].forEach(function(id) {
         $(id).addEventListener('change', guardarMetas);
       });
       loadResumen();
@@ -923,6 +927,7 @@
           bookTitle: titulo,
           minutes: 0,
           progress: progreso,
+          avancePrevio: ultimo,
           kindleFalta: kindleFalta,
           fecha: pendiente.fecha,
           partes: [{ fecha: pendiente.fecha, minutos: 0, avance: progreso }],
@@ -2130,6 +2135,7 @@
         bookTitle: bookTitle,
         minutes: minutes,
         progress: progress,
+        avancePrevio: ultimo,
         kindleFalta: kindleFalta,
         fecha: fechaLocal(Date.now()),
         // Con minutos tecleados a mano se reparten entre las fechas del cronómetro en
@@ -2455,6 +2461,7 @@
       return {
         diaria: Number(m.diaria) > 0 ? Number(m.diaria) : 30,
         anual: Number(m.anual) > 0 ? Number(m.anual) : 24,
+        semanal: Number(m.semanal) > 0 ? Number(m.semanal) : 200,
         base: new Date().getFullYear() === LIBROS_PREVIOS.anio ? LIBROS_PREVIOS.cantidad : 0
       };
     }
@@ -2462,7 +2469,8 @@
     function guardarMetas() {
       lsSet('metas', {
         diaria: Number($('metaDiariaInput').value) || 30,
-        anual: Number($('metaAnualInput').value) || 24
+        anual: Number($('metaAnualInput').value) || 24,
+        semanal: Number($('metaSemanalInput').value) || 200
       });
       renderRitmo();
       pintarMarcoMinutos();
@@ -2488,6 +2496,45 @@
         }
       });
       return d;
+    }
+
+    // Páginas por día: lo que ya está en la hoja (puente: diasPaginas) + lo que
+    // sigue pendiente de enviar. Las páginas de una sesión salen de su avance:
+    // (avance - avancePrevio) * páginas totales del libro, repartidas entre
+    // sus días en proporción a los minutos de cada día. Solo la parte que trae
+    // el avance final cuenta (las demás tienen progress null), así una sesión
+    // partida en trozos no se cuenta dos veces. Sin avancePrevio o sin páginas
+    // totales del libro, la sesión no suma (sesiones viejas en la cola).
+    function paginasPorDia() {
+      const r = lsGet('resumenCache', { diasPaginas: {} });
+      const d = Object.assign({}, r.diasPaginas || {});
+      leerCola().forEach(function(x) {
+        if (x.progress == null || isNaN(Number(x.progress))) return;
+        const prev = Number(x.avancePrevio);
+        if (isNaN(prev)) return;
+        const tp = paginasTotalesDe(x.bookTitle);
+        if (!tp || tp <= 0) return;
+        const pags = Math.max(0, Number(x.progress) - prev) / 100 * tp;
+        if (pags <= 0) return;
+        const partes = Array.isArray(x.partes) ? x.partes : [];
+        const totalMin = partes.reduce(function(s, p) { return s + (Number(p.minutos) || 0); }, 0);
+        if (totalMin > 0) {
+          partes.forEach(function(p) {
+            const m = Number(p.minutos) || 0;
+            if (m > 0) d[p.fecha] = (d[p.fecha] || 0) + pags * m / totalMin;
+          });
+        } else {
+          d[x.fecha] = (d[x.fecha] || 0) + pags;
+        }
+      });
+      return d;
+    }
+
+    // Lunes de la semana en curso, en "yyyy-MM-dd".
+    function lunesSemana() {
+      const hoy = new Date();
+      const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - ((hoy.getDay() + 6) % 7));
+      return fechaLocal(d.getTime());
     }
 
     // Minutos de la sesión en curso (cronómetro corriendo o en pausa) para hoy, en
@@ -2597,6 +2644,22 @@
       extraHoy.style.background = COLORES_VUELTA[vueltasHoy % 4];
       extraHoy.style.opacity = 1;
       $('ritmoSemana').textContent = formatearMin(semana);
+      const pagDia = paginasPorDia();
+      const lunes = lunesSemana();
+      const hoyTxt = fechaHace(0);
+      let pagsSemana = 0;
+      for (let i = 0; i < 7; i++) {
+        const dd = new Date(lunes + 'T00:00:00');
+        dd.setDate(dd.getDate() + i);
+        const f = fechaLocal(dd.getTime());
+        if (f > hoyTxt) break;
+        pagsSemana += pagDia[f] || 0;
+      }
+      pagsSemana = Math.floor(pagsSemana);
+      const metaSem = metas.semanal;
+      const cumplido = pagsSemana >= metaSem;
+      $('retoSemanal').textContent = pagsSemana + ' / ' + metaSem + ' págs' + (cumplido ? ' · 🏆 ¡Reto cumplido!' : '');
+      $('retoSemanalBar').style.width = Math.min(100, pagsSemana / metaSem * 100) + '%';
       const r = lsGet('resumenCache', {});
       $('ritmoAnio').textContent = r.anio || new Date().getFullYear();
       $('ritmoLibros').textContent = terminadosAnio() + ' / ' + metas.anual;
