@@ -2709,13 +2709,13 @@
         const m = d[f] || 0;
         semana += m;
         max = Math.max(max, m);
-        dias.push({ m: m, letra: letras[new Date(f + 'T00:00:00').getDay()], hoy: i === 0, p: Math.floor(pd[f] || 0) });
+        dias.push({ m: m, letra: letras[new Date(f + 'T00:00:00').getDay()], hoy: i === 0, p: pd[f] || 0 });
       }
       $('ritmoBarras').innerHTML = dias.map(function(x) {
         return '<div class="barra-col"><span class="barra-val">' + (x.m || '') + '</span>' +
           '<div class="barra-track"><div class="barra" style="height:' + Math.round(x.m / max * 100) + '%">' + segmentosBarra(x.m, metas.diaria) + '</div>' +
           '<div class="meta-linea" style="bottom:' + Math.min(99, metas.diaria / max * 100) + '%"></div></div>' +
-          '<span class="barra-pags">' + (x.p ? x.p : '') + '</span>' +
+          '<span class="barra-pags">' + (Math.floor(x.p) ? Math.floor(x.p) : '') + '</span>' +
           '<span class="barra-dia' + (x.hoy ? ' hoy' : '') + '">' + x.letra + '</span></div>';
       }).join('') + '<svg class="barras-linea" id="ritmoLineaSvg" aria-hidden="true"><polyline id="ritmoLinea" points=""/><g id="ritmoLineaPuntos"></g></svg>';
       ultimosDiasRitmo = dias;
@@ -2736,7 +2736,7 @@
       extraHoy.style.width = vueltasHoy >= 1 ? Math.round((rv - vueltasHoy) * 100) + '%' : '0%';
       extraHoy.style.background = COLORES_VUELTA[vueltasHoy % 4];
       extraHoy.style.opacity = 1;
-      const pags7 = dias.reduce(function(a, x) { return a + (x.p || 0); }, 0);
+      const pags7 = Math.floor(dias.reduce(function(a, x) { return a + (x.p || 0); }, 0));
       $('ritmoResumen7').innerHTML = 'Últimos 7 días: <b>' + formatearMin(semana) + '</b> · <b>' + pags7 + ' págs</b>';
       const pagsSemana = paginasSemanaActual();
       const metaSem = metas.semanal;
