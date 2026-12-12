@@ -235,7 +235,7 @@
     .barra-col { flex: 1; min-width: 0; display: grid; grid-template-rows: 0.8rem minmax(0, 1fr) 0.85rem 0.7rem; justify-items: center; row-gap: 4px; height: 100%; }
     .barra-val { width: 100%; text-align: center; font-size: 0.65rem; line-height: 0.8rem; color: var(--text-secondary); }
     .barra-track { position: relative; width: 100%; min-height: 0; display: flex; justify-content: center; align-items: flex-end; border-bottom: 1px solid rgba(255, 255, 255, 0.18); }
-    .barra { flex: 0 0 14px; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: 999px; box-shadow: 0 0 10px rgba(0, 255, 136, 0.12); }
+    .barra { flex: 0 0 14px; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: 0; box-shadow: none; }
     .barra-seg { width: 100%; min-height: 0; }
     .barra-seg + .barra-seg { border-top: 1px solid rgba(18, 19, 24, 0.7); }
     .barra-dia { font-size: 0.72rem; line-height: 0.85rem; font-weight: 700; color: var(--text-secondary); }
@@ -1039,7 +1039,7 @@
     // Cada vuelta completa = una meta; las vueltas extra se dibujan encima con otro color.
     // Mientras corre el cronómetro, la punta del avance se ensancha (como si los píxeles se expandieran).
     const COLORES_VUELTA = ['#19d98b', '#9fa4b5', '#737990', '#4e546a'];
-    const TONOS_VUELTA = [['#d9fff0', '#19d98b'], ['#f1f2f7', '#9fa4b5'], ['#c7ccda', '#737990'], ['#aab0c1', '#4e546a']];
+    const TONOS_VUELTA = [['#c9ffe8', '#19d98b'], ['#a8f4d0', '#12bd78'], ['#7fe5b4', '#0fa267'], ['#58d49b', '#087e53']];
     function gradienteVuelta(indice, direccion) {
       const tonos = TONOS_VUELTA[((indice % TONOS_VUELTA.length) + TONOS_VUELTA.length) % TONOS_VUELTA.length];
       return 'linear-gradient(' + (direccion || 'to right') + ', ' + tonos[0] + ', ' + tonos[1] + ')';
