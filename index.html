@@ -75,10 +75,9 @@
     .progress-info { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 6px; }
     .progress-bar-bg { position: relative; width: 100%; height: 8px; background-color: rgba(255, 255, 255, 0.08); border-radius: 6px; overflow: hidden; }
     .progress-bar-fill, .progress-bar-gain { position: absolute; top: 0; height: 100%; transition: width 0.4s ease, left 0.4s ease; }
-    .progress-bar-fill { left: 0; width: 0%; background: linear-gradient(90deg, #19d98b, #d9fff0); }
-    #retoSemanalBar, #ritmoLibrosBar { background: linear-gradient(90deg, #19d98b, #d9fff0); }
-    .progress-bar-gain { left: 0; width: 0%; background: linear-gradient(90deg, #7dffc4, #d9fff0); opacity: 0.7; }
-    .progress-bar-bg.turnos::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(90deg, transparent calc(25% - .5px), rgba(18, 19, 24, .78) calc(25% - .5px), rgba(18, 19, 24, .78) calc(25% + .5px), transparent calc(25% + .5px), transparent calc(50% - .5px), rgba(18, 19, 24, .78) calc(50% - .5px), rgba(18, 19, 24, .78) calc(50% + .5px), transparent calc(50% + .5px), transparent calc(75% - .5px), rgba(18, 19, 24, .78) calc(75% - .5px), rgba(18, 19, 24, .78) calc(75% + .5px), transparent calc(75% + .5px)); }
+    .progress-bar-fill { left: 0; width: 0%; background-color: var(--accent-green); }
+    #retoSemanalBar, #ritmoLibrosBar { background-color: #19d98b; }
+    .progress-bar-gain { left: 0; width: 0%; background-color: var(--accent-gain); opacity: 0.55; }
     .progress-pill { background-color: rgba(0, 255, 136, 0.12); color: var(--accent-green); padding: 2px 8px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; }
     .progress-pages { font-size: 0.75rem; color: var(--text-primary); font-weight: 600; margin-top: 6px; white-space: nowrap; cursor: pointer; text-align: center; }
     .progress-pages .falta-txt { color: var(--text-secondary); font-weight: 400; }
@@ -154,12 +153,14 @@
     .fila-triple { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
     .fila-triple .minutos-group { padding: 10px 6px; }
     .fila-triple .selector-label { font-size: 0.7rem; letter-spacing: 0.5px; text-align: center; }
-    .minutos-group { position: relative; }
+    .minutos-group { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; background-color: var(--input-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 14px; transition: border-color 0.2s ease; }
     .fila-doble .minutos-group { min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 4px; margin: 0; padding: 10px 8px; }
+    .fila-doble.fila-triple .minutos-group { padding: 10px 6px; }
     .minutos-group:focus-within { border-color: var(--accent-green); }
     .minutos-group input { text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 1.25rem; width: 100%; margin-top: auto; margin-bottom: auto; color: var(--text-primary); }
     .fila-doble .input-group { flex-direction: column; align-items: center; gap: 4px; margin-bottom: 0; }
     .fila-doble .input-group input { text-align: center; font-size: 1.25rem; color: var(--text-primary); font-family: 'JetBrains Mono', monospace; }
+    .fila-doble .minutos-group #manualMinutesInput { width: 56px; height: 38px; margin: 0; padding: 6px 8px; background-color: #111216; border: 1px solid var(--border-color); border-radius: 8px; }
     .avance-row { display: flex; align-items: center; gap: 4px; width: 100%; }
     .marco-avance .avance-row { justify-content: center; gap: 14px; }
     .marco-avance .avance-row input { flex: 0 1 112px; max-width: 112px; }
@@ -418,8 +419,6 @@
         <label class="selector-label" for="manualMinutesInput">Minutos leídos</label>
         <input type="number" id="manualMinutesInput" min="0" placeholder="0" inputmode="numeric">
         <svg class="avance-svg" id="minutosSvg" aria-hidden="true" preserveAspectRatio="none">
-          <path id="mBase" pathLength="100"/>
-          <path id="mBase2" pathLength="100"/>
           <path id="mArc" pathLength="100"/>
           <path id="mArc2" pathLength="100"/>
         </svg>
@@ -471,14 +470,14 @@
         <div class="barras" id="ritmoBarras" role="img" aria-label="Minutos y páginas estimadas por día en los últimos 7 días"></div>
         <div class="leyenda" id="ritmoLeyenda"></div>
         <div class="ritmo-fila"><span class="selector-label">Hoy</span><span id="ritmoHoy">0 / 30 min</span></div>
-        <div class="progress-bar-bg turnos"><div class="progress-bar-fill" id="ritmoHoyBar"></div><div class="progress-bar-gain" id="ritmoHoyExtra"></div></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoHoyBar"></div><div class="progress-bar-gain" id="ritmoHoyExtra"></div></div>
         <div class="ritmo-fila"><span class="selector-label">Esta semana</span><span id="retoSemanal">~0 / 200 págs</span></div>
-        <div class="progress-bar-bg turnos"><div class="progress-bar-fill" id="retoSemanalBar"></div><div class="progress-bar-gain" id="retoSemanalExtra"></div></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="retoSemanalBar"></div><div class="progress-bar-gain" id="retoSemanalExtra"></div></div>
         <div class="ritmo-detalle" id="retoSemanalDetalle"></div>
         <div class="ritmo-fila"><span class="selector-label">Días de lectura</span><span id="ritmoDiasLectura">0 / 4 días</span></div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoDiasLecturaBar"></div></div>
         <div class="ritmo-fila"><span class="selector-label">Terminados <span id="ritmoAnio"></span></span><span id="ritmoLibros">0 / 24</span></div>
-        <div class="progress-bar-bg turnos"><div class="progress-bar-fill" id="ritmoLibrosBar"></div><div class="progress-bar-gain" id="ritmoLibrosExtra"></div></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoLibrosBar"></div><div class="progress-bar-gain" id="ritmoLibrosExtra"></div></div>
         <div class="fila-doble fila-triple">
           <div class="minutos-group" id="metaDiariaCard">
             <label class="selector-label" for="metaDiariaInput">Diaria</label>
@@ -1045,18 +1044,13 @@
       const tonos = TONOS_VUELTA[((indice % TONOS_VUELTA.length) + TONOS_VUELTA.length) % TONOS_VUELTA.length];
       return 'linear-gradient(' + (direccion || 'to right') + ', ' + tonos[0] + ', ' + tonos[1] + ')';
     }
-    function gradienteVueltasCompleto() {
-      const paradas = [];
-      TONOS_VUELTA.forEach(function(tonos, i) { paradas.push(tonos[0] + ' ' + (i * 25) + '%', tonos[1] + ' ' + ((i + 1) * 25) + '%'); });
-      return 'linear-gradient(90deg, ' + paradas.join(', ') + ')';
-    }
     function pintarProgresoVueltas(barra, extra, progreso) {
-      barra.style.width = Math.min(100, Math.max(0, progreso) / TONOS_VUELTA.length * 100) + '%';
-      barra.style.backgroundImage = gradienteVueltasCompleto();
-      barra.style.backgroundSize = TONOS_VUELTA.length * 100 + '% 100%';
-      barra.style.backgroundPosition = 'left center';
-      extra.style.width = '0%';
-      extra.style.background = '';
+      const vueltas = Math.floor(progreso);
+      barra.style.width = Math.min(100, progreso * 100) + '%';
+      barra.style.background = vueltas >= 1 ? COLORES_VUELTA[(vueltas - 1) % COLORES_VUELTA.length] : '';
+      extra.style.width = vueltas >= 1 ? Math.round((progreso - vueltas) * 100) + '%' : '0%';
+      extra.style.background = COLORES_VUELTA[vueltas % COLORES_VUELTA.length];
+      extra.style.opacity = 1;
     }
     function segmentosBarra(minutos, meta) {
       if (!(minutos > 0) || !(meta > 0)) return '';
@@ -1193,31 +1187,6 @@
     // (baseId1/baseId2/baseColor), primero se pinta el marco completo con el color base
     // y encima la fracción en curso: así la vuelta nueva va borrando la anterior, como
     // el gusanito y la barra de "Hoy".
-    function gradienteMarco(svg, color, width, height) {
-      let indice = COLORES_VUELTA.indexOf(color);
-      if (indice < 0) indice = 0;
-      const id = 'grad-' + svg.id + '-' + indice;
-      let defs = svg.querySelector('defs');
-      if (!defs) { defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs'); svg.insertBefore(defs, svg.firstChild); }
-      let grad = svg.querySelector('[id="' + id + '"]');
-      if (!grad) {
-        grad = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
-        grad.setAttribute('id', id);
-        grad.setAttribute('gradientUnits', 'userSpaceOnUse');
-        const a = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-        a.setAttribute('offset', '0%'); a.setAttribute('stop-color', TONOS_VUELTA[indice][0]);
-        const b = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-        b.setAttribute('offset', '100%'); b.setAttribute('stop-color', TONOS_VUELTA[indice][1]);
-        grad.appendChild(a); grad.appendChild(b); defs.appendChild(grad);
-      }
-      grad.setAttribute('x1', '0'); grad.setAttribute('y1', '0');
-      grad.setAttribute('x2', String(width)); grad.setAttribute('y2', String(height));
-      return 'url(#' + id + ')';
-    }
-    function tramoMarco(svg, id, ini, fin, color, grosor, width, height) {
-      const stroke = color ? gradienteMarco(svg, color, width, height) : color;
-      tramo(id, ini, fin, stroke, grosor);
-    }
     function pintarMarcoSimetrico(cardId, svgId, id1, id2, fraccion, previo, color, baseId1, baseId2, baseColor) {
       const card = $(cardId);
       if (!card) return previo;
@@ -1236,8 +1205,8 @@
       }
       if (baseId1) {
         if (baseColor) {
-          tramoMarco(svg, baseId1, 0, 0.5, baseColor, g, W, H);
-          tramoMarco(svg, baseId2, 0.5, 1, baseColor, g, W, H);
+          tramo(baseId1, 0, 0.5, baseColor, g);
+          tramo(baseId2, 0.5, 1, baseColor, g);
         } else {
           tramo(baseId1, 0, 0, '', g);
           tramo(baseId2, 0, 0, '', g);
@@ -1245,8 +1214,8 @@
       }
       const mitad = Math.min(1, Math.max(0, fraccion)) / 2;
       const colorTrazo = color || 'var(--accent-green)';
-      tramoMarco(svg, id1, 0, mitad, colorTrazo, g, W, H);
-      tramoMarco(svg, id2, 1 - mitad, 1, colorTrazo, g, W, H);
+      tramo(id1, 0, mitad, colorTrazo, g);
+      tramo(id2, 1 - mitad, 1, colorTrazo, g);
       return previo;
     }
 
@@ -1263,9 +1232,8 @@
     function pintarMarcoMinutos() {
       const meta = leerMetas().diaria;
       const mins = Math.max(0, Number($('manualMinutesInput').value) || 0);
-      const vf = vueltaYFraccion(meta > 0 ? mins / meta : 0);
-      const base = vf.vuelta >= 1 ? COLORES_VUELTA[(vf.vuelta - 1) % COLORES_VUELTA.length] : null;
-      trazoMinutosPrevio = pintarMarcoSimetrico('minutosCard', 'minutosSvg', 'mArc', 'mArc2', vf.frac, trazoMinutosPrevio, COLORES_VUELTA[vf.vuelta % COLORES_VUELTA.length], 'mBase', 'mBase2', base);
+      const frac = meta > 0 ? Math.min(1, mins / meta) : 0;
+      trazoMinutosPrevio = pintarMarcoSimetrico('minutosCard', 'minutosSvg', 'mArc', 'mArc2', frac, trazoMinutosPrevio);
     }
 
     let trazoMetaDiariaPrevio = '';
