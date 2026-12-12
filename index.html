@@ -154,19 +154,8 @@
     .fila-triple { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
     .fila-triple .minutos-group { padding: 10px 6px; }
     .fila-triple .selector-label { font-size: 0.7rem; letter-spacing: 0.5px; text-align: center; }
-    .minutos-group {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-      background-color: var(--input-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 10px 14px;
-      transition: border-color 0.2s ease;
-    }
+    .minutos-group { position: relative; }
+    .fila-doble .minutos-group { min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 4px; margin: 0; padding: 10px 8px; }
     .minutos-group:focus-within { border-color: var(--accent-green); }
     .minutos-group input { text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 1.25rem; width: 100%; margin-top: auto; margin-bottom: auto; color: var(--text-primary); }
     .fila-doble .input-group { flex-direction: column; align-items: center; gap: 4px; margin-bottom: 0; }
@@ -423,7 +412,7 @@
     <div class="seccion">Cerrar sesión</div>
 
     <div class="fila-doble">
-      <div class="minutos-group" id="minutosCard">
+      <div class="input-group minutos-group" id="minutosCard">
         <label class="selector-label" for="manualMinutesInput">Minutos leídos</label>
         <input type="number" id="manualMinutesInput" min="0" placeholder="0" inputmode="numeric">
         <svg class="avance-svg" id="minutosSvg" aria-hidden="true" preserveAspectRatio="none">
