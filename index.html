@@ -242,7 +242,8 @@
     .barra-val { font-size: 0.65rem; color: var(--text-secondary); min-height: 0.8rem; }
     .barra-track { position: relative; flex: 1; width: 100%; display: flex; align-items: flex-end; background: rgba(255, 255, 255, 0.05); border-radius: 6px; overflow: hidden; }
     .meta-linea { position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(255, 255, 255, 0.7); pointer-events: none; z-index: 2; }
-    .leyenda { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; font-size: 0.68rem; color: var(--text-secondary); }
+    .leyenda { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; font-size: 0.68rem; color: var(--text-secondary); }
+    @media (max-width: 340px) { .ley-palabra { display: none; } }
     .ley-linea { display: inline-block; width: 16px; border-top: 1px dashed rgba(255, 255, 255, 0.7); margin-right: 4px; vertical-align: middle; }
     .ley-punto { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
     .barra { width: 100%; display: flex; flex-direction: column-reverse; border-radius: 6px 6px 0 0; overflow: hidden; }
@@ -251,10 +252,14 @@
     .barra-dia { font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); }
     .barra-dia.hoy { color: var(--accent-green); }
     .barra-pags { font-size: 0.65rem; color: var(--accent-amber); min-height: 0.8rem; }
-    .ritmo-resumen7 { text-align: center; font-size: 0.9rem; margin: 2px 0 8px; }
+    .ritmo-resumen7 { text-align: center; font-size: clamp(0.74rem, 3.9vw, 0.9rem); margin: 2px 0 8px; }
     .ritmo .minutos-group input { font-size: 1rem; }   /* metas: números como los del tiempo Kindle */
     .ritmo-fila { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 0.9rem; }
+    .ritmo-fila { gap: 8px; }
+    .ritmo-fila .selector-label { text-transform: none; letter-spacing: 0; font-size: 0.85rem; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ritmo-fila > span:last-child { flex-shrink: 0; white-space: nowrap; }
     .ritmo-detalle { text-align: right; color: var(--text-secondary); font-size: 0.72rem; margin: -4px 0 8px; }
+    .ritmo-detalle:empty { display: none; }
     .ritmo-meta-dias { margin: 6px 0 10px; }
     .ritmo-meta-dias input { max-width: 3.5rem; }
     .ritmo-meta-ayuda { margin: -8px 0 10px; color: var(--text-secondary); font-size: 0.7rem; }
@@ -471,15 +476,15 @@
     <details class="ritmo" id="ritmo">
       <summary><span>Mi ritmo</span><span id="ritmoResumen"></span></summary>
       <div class="ritmo-body">
-        <div class="ritmo-resumen7" id="ritmoResumen7">Últimos 7 días · páginas estimadas</div>
+        <div class="ritmo-resumen7" id="ritmoResumen7">Últimos 7 días</div>
         <div class="barras" id="ritmoBarras" role="img" aria-label="Minutos y páginas estimadas de los últimos 7 días"></div>
         <div class="leyenda" id="ritmoLeyenda"></div>
         <div class="ritmo-fila"><span class="selector-label">Hoy</span><span id="ritmoHoy">0 / 30 min</span></div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoHoyBar"></div><div class="progress-bar-gain" id="ritmoHoyExtra"></div></div>
-        <div class="ritmo-fila"><span class="selector-label">Reto semanal · lun–dom</span><span id="retoSemanal">0 / 200 págs estimadas</span></div>
+        <div class="ritmo-fila"><span class="selector-label">Esta semana</span><span id="retoSemanal">~0 / 200 págs</span></div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="retoSemanalBar"></div><div class="progress-bar-gain" id="retoSemanalExtra"></div></div>
         <div class="ritmo-detalle" id="retoSemanalDetalle"></div>
-        <div class="ritmo-fila"><span class="selector-label">Días de lectura esta semana</span><span id="ritmoDiasLectura">0 / 4 días</span></div>
+        <div class="ritmo-fila"><span class="selector-label">Días de lectura</span><span id="ritmoDiasLectura">0 / 4 días</span></div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoDiasLecturaBar"></div></div>
         <div class="ritmo-fila"><span class="selector-label">Terminados <span id="ritmoAnio"></span></span><span id="ritmoLibros">0 / 24</span></div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoLibrosBar"></div><div class="progress-bar-gain" id="ritmoLibrosExtra"></div></div>
@@ -2753,14 +2758,19 @@
       ultimosDiasRitmo = dias;
       pintarLineaPaginas();
 
-      $('ritmoLeyenda').innerHTML = '<span><i class="ley-linea"></i>Meta ' + metas.diaria + ' min</span><span>Vueltas:</span>' +
-        ['1.ª', '2.ª', '3.ª', '4.ª'].map(function(t, i) {
-          return '<span><i class="ley-punto" style="background:' + COLORES_VUELTA[i] + '"></i>' + t + '</span>';
-        }).join('') + '<span><i class="ley-linea" style="border-top:2px solid var(--linea-paginas)"></i>págs estimadas</span>';
+      // Las vueltas solo se explican si algún día de la gráfica pasó la meta.
+      const vueltasUsadas = Math.min(4, dias.reduce(function(a, x) { return Math.max(a, Math.ceil(x.m / metas.diaria)); }, 1));
+      $('ritmoLeyenda').innerHTML = '<span><i class="ley-linea"></i>Meta ' + metas.diaria + ' min</span>' +
+        (vueltasUsadas > 1
+          ? '<span class="ley-palabra">Vueltas:</span>' + ['1', '2', '3', '4'].slice(0, vueltasUsadas).map(function(t, i) {
+              return '<span><i class="ley-punto" style="background:' + COLORES_VUELTA[i] + '"></i>' + t + '</span>';
+            }).join('')
+          : '') +
+        '<span><i class="ley-linea" style="border-top:2px solid var(--linea-paginas)"></i>págs</span>';
 
       const rv = hoy / metas.diaria;
       const vueltasHoy = Math.floor(rv);
-      $('ritmoHoy').textContent = hoy + ' / ' + metas.diaria + ' min' + (vueltasHoy >= 1 ? ' · 🏆' : '');
+      $('ritmoHoy').textContent = hoy + ' / ' + metas.diaria + ' min' + (vueltasHoy >= 1 ? ' 🏆' : '');
       const barraHoy = $('ritmoHoyBar');
       const extraHoy = $('ritmoHoyExtra');
       barraHoy.style.width = Math.min(100, rv * 100) + '%';
@@ -2769,20 +2779,20 @@
       extraHoy.style.background = COLORES_VUELTA[vueltasHoy % 4];
       extraHoy.style.opacity = 1;
       const pags7 = Math.floor(dias.reduce(function(a, x) { return a + (x.p || 0); }, 0));
-      $('ritmoResumen7').innerHTML = 'Últimos 7 días: <b>' + formatearMin(semana) + '</b> · <b>' + pags7 + ' págs estimadas</b>';
+      $('ritmoResumen7').innerHTML = 'Últimos 7 días: <b>' + formatearMin(semana) + '</b> · <b>~' + pags7 + ' págs</b>';
       const pagsSemana = paginasSemanaActual();
       const metaSem = metas.semanal;
       const cumplido = pagsSemana >= metaSem;
       const faltanPaginas = Math.max(0, metaSem - pagsSemana);
       const diasDisponibles = 7 - ((new Date().getDay() + 6) % 7);
       const pagsDiariasNecesarias = faltanPaginas ? Math.ceil(faltanPaginas / diasDisponibles) : 0;
-      $('retoSemanal').textContent = pagsSemana + ' / ' + metaSem + ' págs estimadas' + (cumplido ? ' · 🏆' : '');
+      $('retoSemanal').textContent = '~' + pagsSemana + ' / ' + metaSem + ' págs' + (cumplido ? ' 🏆' : '');
       $('retoSemanalDetalle').textContent = cumplido
-        ? 'Meta semanal alcanzada'
+        ? ''
         : 'Faltan ' + faltanPaginas + ' págs · ' + pagsDiariasNecesarias + ' al día';
       const diasLeidos = diasLecturaSemana(d);
       const cumplioDiasLectura = diasLeidos >= metas.diasLectura;
-      $('ritmoDiasLectura').textContent = diasLeidos + ' / ' + metas.diasLectura + ' días' + (cumplioDiasLectura ? ' · 🏆' : '');
+      $('ritmoDiasLectura').textContent = diasLeidos + ' / ' + metas.diasLectura + ' días' + (cumplioDiasLectura ? ' 🏆' : '');
       $('ritmoDiasLecturaBar').style.width = Math.min(100, diasLeidos / metas.diasLectura * 100) + '%';
       const rvSem = pagsSemana / metaSem;
       const vueltasSem = Math.floor(rvSem);
@@ -2796,7 +2806,7 @@
       const r = lsGet('resumenCache', {});
       $('ritmoAnio').textContent = r.anio || new Date().getFullYear();
       const term = terminadosAnio();
-      $('ritmoLibros').textContent = term + ' / ' + metas.anual + (term >= metas.anual ? ' · 🏆' : '');
+      $('ritmoLibros').textContent = term + ' / ' + metas.anual + (term >= metas.anual ? ' 🏆' : '');
       const rvLib = term / metas.anual;
       const vueltasLib = Math.floor(rvLib);
       const barraLib = $('ritmoLibrosBar');
