@@ -21,7 +21,6 @@
       --accent-gain: #7dffc4;
       --accent-red: #ff4757;
       --accent-amber: #ffb020;
-      --linea-paginas: #7d828c;
       --text-primary: #e1e2e6;
       --text-secondary: #9a9dab;
       --input-bg: #242632;
@@ -243,23 +242,16 @@
     #ritmoResumen { color: var(--accent-amber); letter-spacing: 0; text-transform: none; font-size: 0.85rem; }
     .ritmo-body { padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
     .barras { display: flex; gap: 8px; align-items: flex-end; height: 120px; position: relative; }
-    .barras-linea { position: absolute; pointer-events: none; z-index: 2; overflow: visible; }
-    .barras-linea polyline { fill: none; stroke: var(--linea-paginas); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
-    .barras-linea circle { fill: var(--linea-paginas); stroke: var(--bg-color); stroke-width: 1.5; }
     .barra-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
     .barra-val { font-size: 0.65rem; color: var(--text-secondary); min-height: 0.8rem; }
-    .barra-track { position: relative; flex: 1; width: 100%; display: flex; align-items: flex-end; background: rgba(255, 255, 255, 0.05); border-radius: 6px; overflow: hidden; }
-    .meta-linea { position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(255, 255, 255, 0.7); pointer-events: none; z-index: 2; }
+    .barra-track { position: relative; flex: 1; width: 14px; display: flex; align-items: flex-end; background: rgba(255, 255, 255, 0.04); border-radius: 999px; overflow: visible; }
+    .meta-linea { position: absolute; left: -7px; right: -7px; border-top: 1px dashed rgba(255, 255, 255, 0.48); pointer-events: none; z-index: 2; }
     .leyenda { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; font-size: 0.68rem; color: var(--text-secondary); }
-    @media (max-width: 340px) { .ley-palabra { display: none; } }
     .ley-linea { display: inline-block; width: 16px; border-top: 1px dashed rgba(255, 255, 255, 0.7); margin-right: 4px; vertical-align: middle; }
-    .ley-punto { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
-    .barra { width: 100%; display: flex; flex-direction: column-reverse; border-radius: 6px 6px 0 0; overflow: hidden; }
-    .seg { min-height: 0; }
-    .seg + .seg { border-top: 1px solid rgba(0, 0, 0, 0.35); }
+    .barra { width: 100%; display: flex; flex-direction: column-reverse; border-radius: 999px; overflow: hidden; background: var(--accent-btn); }
     .barra-dia { font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); }
     .barra-dia.hoy { color: var(--accent-green); }
-    .barra-pags { font-size: 0.65rem; color: var(--accent-amber); min-height: 0.8rem; }
+    .barra-pags { font-size: 0.58rem; line-height: 1; color: var(--accent-amber); min-height: 0.7rem; white-space: nowrap; }
     .ritmo-resumen7 { text-align: center; font-size: clamp(0.74rem, 3.9vw, 0.9rem); margin: 2px 0 8px; }
     .ritmo .minutos-group input { font-size: 1rem; }   /* metas: números como los del tiempo Kindle */
     .ritmo-fila { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 0.9rem; }
@@ -486,7 +478,7 @@
       <summary><span>Mi ritmo</span><span id="ritmoResumen"></span></summary>
       <div class="ritmo-body">
         <div class="ritmo-resumen7" id="ritmoResumen7">Últimos 7 días</div>
-        <div class="barras" id="ritmoBarras" role="img" aria-label="Minutos y páginas estimadas de los últimos 7 días"></div>
+        <div class="barras" id="ritmoBarras" role="img" aria-label="Minutos y páginas estimadas por día en los últimos 7 días"></div>
         <div class="leyenda" id="ritmoLeyenda"></div>
         <div class="ritmo-fila"><span class="selector-label">Hoy</span><span id="ritmoHoy">0 / 30 min</span></div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoHoyBar"></div><div class="progress-bar-gain" id="ritmoHoyExtra"></div></div>
@@ -799,7 +791,6 @@
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoMetaDiaria(); }).observe($('metaDiariaCard'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoMetaAnual(); }).observe($('metaAnualCard'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoMetaSemanal(); }).observe($('metaSemanalCard'));
-      if (window.ResizeObserver) new ResizeObserver(function() { pintarLineaPaginas(); }).observe($('ritmoBarras'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoTotal(); }).observe($('totalCard'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoPromDia(); }).observe($('promCard'));
       if (window.ResizeObserver) new ResizeObserver(function() { pintarMarcoLibro(); }).observe($('libroCard'));
@@ -2650,61 +2641,6 @@
       return leerMetas().base + (r.terminados || 0) + pend;
     }
 
-    // Una barra por día: los primeros "meta" minutos en verde, los siguientes en dorado, azul, violeta...
-    // Un día que no llegó a la meta se queda en gris.
-    function segmentosBarra(m, meta) {
-      if (m <= 0) return '';
-      if (m < meta) return '<div class="seg" style="flex:' + m + ';background:var(--text-secondary);opacity:0.6"></div>';
-      let html = '';
-      let resto = m;
-      let i = 0;
-      while (resto > 0) {
-        const parte = (i >= 11) ? resto : Math.min(meta, resto);
-        html += '<div class="seg" style="flex:' + parte + ';background:' + COLORES_VUELTA[i % 4] + '"></div>';
-        resto -= parte;
-        i++;
-      }
-      return html;
-    }
-
-    let ultimosDiasRitmo = [];
-    // Línea de páginas sobre las barras de minutos: gráfica doble en el mismo
-    // espacio. Cada punto va centrado en su día y su altura es páginas del día /
-    // máximo de páginas de los 7 días (escala propia, como en una gráfica doble).
-    // Se repinta al renderizar y al cambiar el tamaño, porque la posición de las
-    // barras se mide en pantalla.
-    function pintarLineaPaginas() {
-      const svg = $('ritmoLineaSvg');
-      if (!svg) return;
-      const dias = ultimosDiasRitmo;
-      const maxP = Math.max.apply(null, dias.map(function(x) { return x.p || 0; }));
-      if (!maxP || dias.length === 0) { svg.style.display = 'none'; return; }
-      svg.style.display = '';
-      const barras = $('ritmoBarras');
-      const tracks = barras.querySelectorAll('.barra-track');
-      if (tracks.length !== dias.length) return;
-      const rb = barras.getBoundingClientRect();
-      const r0 = tracks[0].getBoundingClientRect();
-      const rN = tracks[tracks.length - 1].getBoundingClientRect();
-      const left = r0.left - rb.left;
-      const top = r0.top - rb.top;
-      const w = rN.right - r0.left;
-      const h = r0.height;
-      svg.setAttribute('width', w);
-      svg.setAttribute('height', h);
-      svg.style.left = left + 'px';
-      svg.style.top = top + 'px';
-      const pts = [];
-      for (let i = 0; i < dias.length; i++) {
-        const rt = tracks[i].getBoundingClientRect();
-        const cx = rt.left + rt.width / 2 - r0.left;
-        const cy = h * (1 - (dias[i].p || 0) / maxP);
-        pts.push([cx, cy]);
-      }
-      $('ritmoLinea').setAttribute('points', pts.map(function(p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '));
-      $('ritmoLineaPuntos').innerHTML = pts.map(function(p) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.5"/>'; }).join('');
-    }
-
     // Páginas leídas en la semana actual (lunes a hoy): el mismo total del reto.
     function paginasSemanaActual() {
       const pagDia = paginasPorDia();
@@ -2764,23 +2700,12 @@
       }
       $('ritmoBarras').innerHTML = dias.map(function(x) {
         return '<div class="barra-col"><span class="barra-val">' + (x.m || '') + '</span>' +
-          '<div class="barra-track"><div class="barra" style="height:' + Math.round(x.m / max * 100) + '%">' + segmentosBarra(x.m, metas.diaria) + '</div>' +
+          '<div class="barra-track"><div class="barra" style="height:' + Math.round(x.m / max * 100) + '%"></div>' +
           '<div class="meta-linea" style="bottom:' + Math.min(99, metas.diaria / max * 100) + '%"></div></div>' +
-          '<span class="barra-pags">' + (Math.floor(x.p) ? Math.floor(x.p) : '') + '</span>' +
-          '<span class="barra-dia' + (x.hoy ? ' hoy' : '') + '">' + x.letra + '</span></div>';
-      }).join('') + '<svg class="barras-linea" id="ritmoLineaSvg" aria-hidden="true"><polyline id="ritmoLinea" points=""/><g id="ritmoLineaPuntos"></g></svg>';
-      ultimosDiasRitmo = dias;
-      pintarLineaPaginas();
-
-      // Las vueltas solo se explican si algún día de la gráfica pasó la meta.
-      const vueltasUsadas = Math.min(4, dias.reduce(function(a, x) { return Math.max(a, Math.ceil(x.m / metas.diaria)); }, 1));
-      $('ritmoLeyenda').innerHTML = '<span><i class="ley-linea"></i>Meta ' + metas.diaria + ' min</span>' +
-        (vueltasUsadas > 1
-          ? '<span class="ley-palabra">Vueltas:</span>' + ['1', '2', '3', '4'].slice(0, vueltasUsadas).map(function(t, i) {
-              return '<span><i class="ley-punto" style="background:' + COLORES_VUELTA[i] + '"></i>' + t + '</span>';
-            }).join('')
-          : '') +
-        '<span><i class="ley-linea" style="border-top:2px solid var(--linea-paginas)"></i>págs</span>';
+          '<span class="barra-dia' + (x.hoy ? ' hoy' : '') + '">' + x.letra + '</span>' +
+          '<span class="barra-pags">' + (Math.floor(x.p) ? Math.floor(x.p) + ' pág' : '·') + '</span></div>';
+      }).join('');
+      $('ritmoLeyenda').innerHTML = '<span><i class="ley-linea"></i>Meta ' + metas.diaria + ' min</span>';
 
       const rv = hoy / metas.diaria;
       const vueltasHoy = Math.floor(rv);
