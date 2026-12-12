@@ -110,7 +110,7 @@
     .fila-doble .tiempo-restante-group { min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 4px; margin: 0; padding: 10px 8px; }
     .fila-doble .tiempo-restante-group #kindleLabel { flex: 0 0 auto; }
     .fila-doble .tiempo-restante-group .kindle-fields { width: 100%; justify-content: center; gap: 4px; }
-    .fila-doble .tiempo-restante-group .kindle-fields input { width: clamp(34px, 11vw, 56px); min-width: 0; padding: 6px 4px; }
+    .fila-doble .tiempo-restante-group .kindle-fields input { width: 56px; min-width: 0; padding: 6px 8px; height: 38px; box-sizing: border-box; }
     .avance-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; overflow: visible; }
     .avance-svg path { fill: none; stroke-linecap: round; transition: stroke-dasharray 0.4s ease, stroke-dashoffset 0.4s ease; }
     .timer-meta { margin-top: 10px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.5px; color: var(--text-secondary); }
@@ -160,7 +160,8 @@
     .minutos-group input { text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 1.25rem; width: 100%; margin-top: auto; margin-bottom: auto; color: var(--text-primary); }
     .fila-doble .input-group { flex-direction: column; align-items: center; gap: 4px; margin-bottom: 0; }
     .fila-doble .input-group input { text-align: center; font-size: 1.25rem; color: var(--text-primary); font-family: 'JetBrains Mono', monospace; }
-    .fila-doble .minutos-group #manualMinutesInput { width: 56px; height: 38px; margin: 0; padding: 6px 8px; background-color: #111216; border: 1px solid var(--border-color); border-radius: 8px; }
+    .fila-doble .minutos-group #manualMinutesInput,
+    .fila-doble .tiempo-restante-group .kindle-fields input { width: 56px; min-width: 0; height: 38px; margin: 0; padding: 6px 8px; box-sizing: border-box; background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; }
     .avance-row { display: flex; align-items: center; gap: 4px; width: 100%; }
     .marco-avance .avance-row { justify-content: center; gap: 14px; }
     .marco-avance .avance-row input { flex: 0 1 112px; max-width: 112px; }
