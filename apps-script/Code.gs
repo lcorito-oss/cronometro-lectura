@@ -25,10 +25,10 @@ function doGet(e) {
 }
 
 // POST {action:'guardar', id, bookTitle, minutes, progress, kindleFalta, fecha, partes:[{fecha, minutos, avance?}]}
- // POST {action:'datosLibro', bookTitle, formato, totalPages, autor} -> guarda
- // el formato, las páginas totales y el autor en la pestaña "Libros"
- // (la llama la app al confirmar los datos de un libro, o el Excel al
- // registrar una lectura nueva).
+// POST {action:'datosLibro', bookTitle, formato, totalPages, autor} -> guarda
+// el formato, las páginas totales y el autor en la pestaña "Libros"
+// (la llama la app al confirmar los datos de un libro, o el Excel al
+// registrar una lectura nueva).
 function doPost(e) {
   try {
     const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
@@ -63,15 +63,10 @@ function getReadingBooks() {
 
     if (title) {
       let progress = 0;
-      const progresoOriginal = String(progressVal === null ? '' : progressVal).trim();
-      const progresoTexto = progresoOriginal.replace('%', '').trim();
-      const progresoNumero = Number(progresoTexto);
-      if (progresoTexto !== '' && isFinite(progresoNumero)) {
-       const exacto = progresoOriginal.indexOf('%') !== -1
-  ? progresoNumero
-  : (progresoNumero <= 1 ? progresoNumero * 100 : progresoNumero);
-progress = Math.round(exacto);
-if (progress >= 100 && exacto < 100) progress = 99; // 99,7 % no es libro terminado
+      const exacto = parseAvance_(progressVal);
+      if (exacto !== null) {
+        progress = Math.round(exacto);
+        if (progress >= 100 && exacto < 100) progress = 99; // 99,7 % no es libro terminado
       } else if (booksMap.has(title)) {
         progress = booksMap.get(title);
       }
@@ -113,6 +108,20 @@ if (progress >= 100 && exacto < 100) progress = 99; // 99,7 % no es libro termin
   });
 
   return books;
+}
+
+// Convierte el valor de la celda Avance a puntos de porcentaje (0-100).
+// Acepta números de Sheets (0,53 = 53 %), textos con "%" ("53%") y números
+// sueltos ("53"). Devuelve null si la celda está vacía o no es un número.
+function parseAvance_(valor) {
+  if (valor === null || valor === undefined) return null;
+  const original = String(valor).trim();
+  const texto = original.replace('%', '').trim();
+  if (texto === '') return null;
+  const n = Number(texto);
+  if (!isFinite(n)) return null;
+  if (original.indexOf('%') !== -1) return n;
+  return n <= 1 ? n * 100 : n;
 }
 
 // Datos del libro desde la pestaña "Libros": A Título | B Formato | C Páginas | D Autor.
@@ -184,17 +193,16 @@ function guardarDatosLibro_(titulo, formato, totalPages, autor) {
   }
 }
 
-// Guardar sesion de lectura (funciona con tiempo de cronometro o captura manual)
-// "fecha" (yyyy-MM-dd) es opcional: la manda la pagina cuando la sesion se guardo sin conexion.
-// "id" evita duplicados: si la pagina reenvia una sesion cuya respuesta se perdio, no se escribe otra vez.
-// Devuelve true si guardo y false si esa sesion ya estaba guardada.
-
-// Guardar sesión de lectura.
-// "fecha" es la fecha de una sesión manual o de clientes antiguos.
+// Guardar sesión de lectura (con tiempo de cronómetro o captura manual).
+// "fecha" (yyyy-MM-dd) es la fecha de una sesión manual, guardada sin conexión o de clientes antiguos.
 // "partes" es opcional: [{ fecha: "yyyy-MM-dd", minutos: 25, avance? }, ...].
-// Si ya e xiste un corte de medianoche para esa fecha, se completa esa fila con
+// Si ya existe un corte de medianoche para esa fecha, se completa esa fila con
 // los minutos de la sesión y se conserva su avance y tiempo Kindle.
-// "id" evita duplicados y permite completar una escritura parcial al reintentar.
+// "id" evita duplicados y permite completar una escritura parcial al reintentar:
+// si la página reenvía una sesión cuya respuesta se perdió, no se escribe otra vez.
+// Devuelve true si guardó y false si esa sesión ya estaba guardada.
+const MAX_IDS_RECIENTES = 80;
+
 function saveSession(bookTitle, minutes, progress, kindleFalta, fecha, id, partes) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName("Sesiones") || ss.getSheets()[0];
@@ -207,8 +215,8 @@ function saveSession(bookTitle, minutes, progress, kindleFalta, fecha, id, parte
 
   const hoy = Utilities.formatDate(new Date(), tz, "yyyy-MM-dd");
   const f = String(fecha || '');
-  const fechaUnica = (/^\d{4}-\d{2}-\d{2}$/.test(f) && f <= hoy)
-    ? f : hoy;
+  // Misma regla que las partes: fecha real, como máximo mañana (zonas horarias distintas).
+  const fechaUnica = fechaValidaParaParte_(f, hoy) ? f : hoy;
 
   if (!titulo) throw new Error('Falta el título del libro.');
   if (!isFinite(mins) || mins < 0 || mins > 1440) {
@@ -248,25 +256,7 @@ function saveSession(bookTitle, minutes, progress, kindleFalta, fecha, id, parte
 
     avance = n;
   } else {
-    const data = sheet.getDataRange().getValues();
-
-    for (let i = data.length - 1; i >= 1; i--) {
-      if (
-        String(data[i][1] || '').trim().toLowerCase() ===
-        titulo.toLowerCase() &&
-        data[i][3] !== ''
-      ) {
-        const v = data[i][3];
-        const n = Number(String(v).replace('%', '').trim());
-
-        if (isFinite(n)) {
-          avance = (typeof v === 'number' && n <= 1)
-            ? n * 100
-            : n;
-        }
-        break;
-      }
-    }
+    avance = buscarUltimoAvance_(sheet, titulo);
   }
 
   const kindle = String(kindleFalta || '').trim();
@@ -376,7 +366,7 @@ function saveSession(bookTitle, minutes, progress, kindleFalta, fecha, id, parte
 
       if (filaCorte >= 0) {
         const fila = datosHoja[filaCorte];
-              // El avance que viene del cliente está en puntos de porcentaje (53) y se escribe como "53%".
+        // El avance que viene del cliente está en puntos de porcentaje (53) y se escribe como "53%".
         // El que ya está en la hoja se conserva tal cual: getValues() lo da como número (0.53 = 53 %).
         let avanceGuardado;
         if (registro.avance !== null && registro.avance !== undefined) {
@@ -384,7 +374,7 @@ function saveSession(bookTitle, minutes, progress, kindleFalta, fecha, id, parte
         } else if (fila[3] !== '' && fila[3] !== null) {
           avanceGuardado = fila[3];
         } else {
-          const ultimo = buscarUltimoAvance_(sheet, titulo);
+          const ultimo = ultimoAvanceEn_(datosHoja, titulo);
           avanceGuardado = ultimo === null ? '' : ultimo + '%';
         }
         const kindleGuardado = String(fila[4] || '').trim() || registro.kindle;
@@ -414,7 +404,7 @@ function saveSession(bookTitle, minutes, progress, kindleFalta, fecha, id, parte
       // En la fila anterior a la fecha final se conserva el último avance
       // conocido del libro, sin copiar el avance nuevo de la sesión.
       if (avanceFila === null || avanceFila === undefined) {
-        avanceFila = buscarUltimoAvance_(sheet, titulo);
+        avanceFila = ultimoAvanceEn_(datosHoja, titulo);
       }
 
       return [
@@ -441,11 +431,19 @@ function saveSession(bookTitle, minutes, progress, kindleFalta, fecha, id, parte
       if (idsRecientes.indexOf(registroId) === -1) idsRecientes.push(registroId);
     });
 
+    // Las propiedades del script admiten ~9 KB por valor: con IDs de ~50
+    // caracteres, 200 no caben. La columna F de la hoja es la defensa
+    // principal contra duplicados; esto solo es un respaldo, y un fallo aquí
+    // no debe reportar error cuando las filas ya se escribieron.
     if (idsGuardados.length) {
-      props.setProperty(
-        'idsRecientes',
-        JSON.stringify(idsRecientes.slice(-200))
-      );
+      try {
+        props.setProperty(
+          'idsRecientes',
+          JSON.stringify(idsRecientes.slice(-MAX_IDS_RECIENTES))
+        );
+      } catch (err) {
+        console.warn('No se pudo guardar idsRecientes: ' + err);
+      }
     }
 
     return true;
@@ -511,26 +509,22 @@ function fechaValidaParaParte_(fecha, hoy) {
   return fecha <= maxFecha;
 }
 
-function buscarUltimoAvance_(sheet, titulo) {
-  const data = sheet.getDataRange().getValues();
-
-  for (let i = data.length - 1; i >= 1; i--) {
-    if (
-      String(data[i][1] || '').trim().toLowerCase() ===
-      titulo.toLowerCase() &&
-      data[i][3] !== ''
-    ) {
-      const v = data[i][3];
-      const n = Number(String(v).replace('%', '').trim());
-
-      if (isFinite(n)) {
-        return (typeof v === 'number' && n <= 1) ? n * 100 : n;
-      }
-      break;
+// Último avance (en puntos de porcentaje) registrado para el libro, o null.
+// "filas" son las filas de datos de la hoja, sin el encabezado.
+function ultimoAvanceEn_(filas, titulo) {
+  const objetivo = String(titulo).trim().toLowerCase();
+  for (let i = filas.length - 1; i >= 0; i--) {
+    if (String(filas[i][1] || '').trim().toLowerCase() === objetivo && filas[i][3] !== '') {
+      return parseAvance_(filas[i][3]);
     }
   }
-
   return null;
+}
+
+function buscarUltimoAvance_(sheet, titulo) {
+  const ultima = sheet.getLastRow();
+  if (ultima < 2) return null;
+  return ultimoAvanceEn_(sheet.getRange(2, 1, ultima - 1, 4).getValues(), titulo);
 }
 
 function probarDuplicado() {
@@ -554,13 +548,18 @@ function probarDuplicado() {
 
   Logger.log("ID que vamos a probar: " + id);
 
+  const tz = ss.getSpreadsheetTimeZone();
+  const fecha = fila[0] instanceof Date
+    ? Utilities.formatDate(fila[0], tz, "yyyy-MM-dd")
+    : String(fila[0] || '').slice(0, 10);
+
   const resultado = saveSession(
-    fila[1], // título
-    fila[2], // minutos
-    fila[3], // avance
-    fila[4], // Kindle
-    fila[0], // fecha
-    id       // el mismo ID existente
+    fila[1],                // título
+    fila[2],                // minutos
+    parseAvance_(fila[3]),  // avance en puntos de porcentaje, como lo manda la app
+    fila[4],                // Kindle
+    fecha,                  // fecha yyyy-MM-dd
+    id                      // el mismo ID existente
   );
 
   const ultimaFilaDespues = hoja.getLastRow();
@@ -644,16 +643,7 @@ function getResumen() {
   const filas = data.map(function(r, i) {
     if (!r[0]) return null;
     const f = (r[0] instanceof Date) ? Utilities.formatDate(r[0], tz, "yyyy-MM-dd") : String(r[0]);
-    const v = r[3];
-    const progresoOriginal = String(v === null ? '' : v).trim();
-    const progresoTexto = progresoOriginal.replace('%', '').trim();
-    let p = 0;
-    if (progresoTexto !== '' && isFinite(Number(progresoTexto))) {
-      const progresoNumero = Number(progresoTexto);
-      p = progresoOriginal.indexOf('%') !== -1
-        ? progresoNumero
-        : (progresoNumero <= 1 ? progresoNumero * 100 : progresoNumero);
-    }
+    const p = parseAvance_(r[3]) || 0;
     return { i: i, f: f, titulo: String(r[1]).trim(), mins: Number(r[2]) || 0, p: p };
   }).filter(function(x) { return x !== null; });
 
@@ -688,22 +678,6 @@ function getResumen() {
   return res;
 }
 
-// ---- Estado del cronometro (para recuperar el reloj si se cierra el navegador) ----
-const PROP_ESTADO = 'cronoEstado';
-
-function guardarEstadoCrono(estado) {
-  PropertiesService.getUserProperties().setProperty(PROP_ESTADO, JSON.stringify(estado));
-}
-
-function leerEstadoCrono() {
-  const s = PropertiesService.getUserProperties().getProperty(PROP_ESTADO);
-  return s ? JSON.parse(s) : null;
-}
-
-function borrarEstadoCrono() {
-  PropertiesService.getUserProperties().deleteProperty(PROP_ESTADO);
-}
-
 // Ejecutar UNA sola vez desde el editor (botón ▶): crea la pestaña "Libros"
 // con los libros que ya tienen sesiones, para solo llenar Formato y Páginas.
 function crearPestanaLibros() {
@@ -711,7 +685,7 @@ function crearPestanaLibros() {
   let sheet = ss.getSheetByName("Libros");
   if (!sheet) {
     sheet = ss.insertSheet("Libros");
-    sheet.getRange(1, 1, 1, 3).setValues([["Título", "Formato", "Páginas"]]);
+    sheet.getRange(1, 1, 1, 4).setValues([["Título", "Formato", "Páginas", "Autor"]]);
   }
   const existentes = {};
   if (sheet.getLastRow() > 1) {
