@@ -122,7 +122,8 @@
       0%, 100% { box-shadow: 0 0 0 rgba(0, 255, 136, 0); }
       50% { box-shadow: 0 0 24px rgba(0, 255, 136, 0.18); }
     }
-    .digits { font-family: 'JetBrains Mono', monospace; font-size: clamp(2.8rem, 12vw, 4rem); font-weight: 700; color: var(--text-secondary); line-height: 1; }
+    .digits { display: flex; justify-content: center; align-items: baseline; gap: 0.12em; font-family: 'JetBrains Mono', monospace; font-size: clamp(2.8rem, 12vw, 4rem); font-weight: 700; color: var(--text-secondary); line-height: 1; }
+    .digits .timer-unit { font-family: 'Inter', sans-serif; font-size: 0.34em; font-weight: 700; letter-spacing: 0; color: var(--text-secondary); text-shadow: none; }
     .digits.running { color: var(--accent-green); text-shadow: 0 0 16px rgba(0, 255, 136, 0.3); }
     .digits.paused { color: var(--accent-amber); }
     .controls { display: flex; gap: 10px; margin-bottom: 16px; }
@@ -370,7 +371,7 @@
 
     <div class="ring" id="ring">
       <div class="timer-display" id="timerDisplay">
-        <div class="digits" id="timer">00:00:00</div>
+        <div class="digits" id="timer" aria-label="0 minutos"><span class="timer-number">0</span><span class="timer-unit">min</span></div>
         <div class="timer-meta" id="timerMeta"></div>
       </div>
       <svg class="ring-svg" id="ringSvg" aria-hidden="true" preserveAspectRatio="none">
@@ -1484,10 +1485,15 @@
 
     function pintarReloj() {
       const total = elapsedSeconds();
-      const h = String(Math.floor(total / 3600)).padStart(2, '0');
-      const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
-      const s = String(total % 60).padStart(2, '0');
-      $('timer').innerText = `${h}:${m}:${s}`;
+      const horas = Math.floor(total / 3600);
+      const minutos = Math.floor((total % 3600) / 60);
+      const reloj = $('timer');
+      reloj.innerHTML = horas > 0
+        ? '<span class="timer-number">' + horas + '</span><span class="timer-unit">h</span><span class="timer-number">' + String(minutos).padStart(2, '0') + '</span><span class="timer-unit">min</span>'
+        : '<span class="timer-number">' + minutos + '</span><span class="timer-unit">min</span>';
+      reloj.setAttribute('aria-label', horas > 0
+        ? horas + (horas === 1 ? ' hora ' : ' horas ') + String(minutos).padStart(2, '0') + ' minutos'
+        : minutos + (minutos === 1 ? ' minuto' : ' minutos'));
       if (!minsManual) {
         $('manualMinutesInput').value = total > 0 ? Math.max(1, Math.round(total / 60)) : '';
       }
