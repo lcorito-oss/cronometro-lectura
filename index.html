@@ -261,6 +261,7 @@
     .ritmo-detalle { text-align: right; color: var(--text-secondary); font-size: 0.72rem; margin: -4px 0 8px; }
     .ritmo-detalle:empty { display: none; }
     .ritmo-meta-dias { margin: 6px 0 10px; }
+    .ritmo-meta-dias .selector-label { text-transform: none; letter-spacing: 0; }
     .ritmo-meta-dias input { max-width: 3.5rem; }
     .ritmo-meta-ayuda { margin: -8px 0 10px; color: var(--text-secondary); font-size: 0.7rem; }
 
@@ -521,7 +522,7 @@
           </div>
         </div>
         <div class="input-group ritmo-meta-dias">
-          <label class="selector-label" for="metaDiasLecturaInput">Días de lectura por semana</label>
+          <label class="selector-label" for="metaDiasLecturaInput">Días por semana</label>
           <input type="number" id="metaDiasLecturaInput" min="1" max="7" step="1" inputmode="numeric" aria-describedby="metaDiasLecturaAyuda">
         </div>
         <div class="ritmo-meta-ayuda" id="metaDiasLecturaAyuda">Cuenta un día al registrar al menos 1 minuto de lectura.</div>
