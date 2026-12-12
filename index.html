@@ -75,10 +75,10 @@
     .progress-info { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 6px; }
     .progress-bar-bg { position: relative; width: 100%; height: 8px; background-color: rgba(255, 255, 255, 0.08); border-radius: 6px; overflow: hidden; }
     .progress-bar-fill, .progress-bar-gain { position: absolute; top: 0; height: 100%; transition: width 0.4s ease, left 0.4s ease; }
-    .progress-bar-fill { left: 0; width: 0%; background-color: var(--accent-green); }
-    #retoSemanalBar { background-color: #19d98b; }
-    #ritmoLibrosBar { background-color: #19d98b; }
-    .progress-bar-gain { left: 0; width: 0%; background-color: var(--accent-gain); opacity: 0.55; }
+    .progress-bar-fill { left: 0; width: 0%; background: linear-gradient(90deg, #19d98b, #d9fff0); }
+    #retoSemanalBar, #ritmoLibrosBar { background: linear-gradient(90deg, #19d98b, #d9fff0); }
+    .progress-bar-gain { left: 0; width: 0%; background: linear-gradient(90deg, #7dffc4, #d9fff0); opacity: 0.7; }
+    .progress-bar-bg.turnos::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(90deg, transparent calc(25% - .5px), rgba(18, 19, 24, .78) calc(25% - .5px), rgba(18, 19, 24, .78) calc(25% + .5px), transparent calc(25% + .5px), transparent calc(50% - .5px), rgba(18, 19, 24, .78) calc(50% - .5px), rgba(18, 19, 24, .78) calc(50% + .5px), transparent calc(50% + .5px), transparent calc(75% - .5px), rgba(18, 19, 24, .78) calc(75% - .5px), rgba(18, 19, 24, .78) calc(75% + .5px), transparent calc(75% + .5px)); }
     .progress-pill { background-color: rgba(0, 255, 136, 0.12); color: var(--accent-green); padding: 2px 8px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; }
     .progress-pages { font-size: 0.75rem; color: var(--text-primary); font-weight: 600; margin-top: 6px; white-space: nowrap; cursor: pointer; text-align: center; }
     .progress-pages .falta-txt { color: var(--text-secondary); font-weight: 400; }
@@ -234,7 +234,9 @@
     .barra-col { flex: 1; min-width: 0; display: grid; grid-template-rows: 0.8rem minmax(0, 1fr) 0.85rem 0.7rem; justify-items: center; row-gap: 4px; height: 100%; }
     .barra-val { width: 100%; text-align: center; font-size: 0.65rem; line-height: 0.8rem; color: var(--text-secondary); }
     .barra-track { position: relative; width: 100%; min-height: 0; display: flex; justify-content: center; align-items: flex-end; border-bottom: 1px solid rgba(255, 255, 255, 0.18); }
-    .barra { flex: 0 0 14px; border-radius: 999px; background: linear-gradient(180deg, #d9fff0 0%, #7dffc4 28%, #19d98b 100%); box-shadow: 0 0 10px rgba(0, 255, 136, 0.12); }
+    .barra { flex: 0 0 14px; display: flex; flex-direction: column-reverse; overflow: hidden; border-radius: 999px; box-shadow: 0 0 10px rgba(0, 255, 136, 0.12); }
+    .barra-seg { width: 100%; min-height: 0; }
+    .barra-seg + .barra-seg { border-top: 1px solid rgba(18, 19, 24, 0.7); }
     .barra-dia { font-size: 0.72rem; line-height: 0.85rem; font-weight: 700; color: var(--text-secondary); }
     .barra-dia.hoy { color: var(--accent-green); }
     .barra-pags { font-size: 0.62rem; line-height: 0.7rem; color: var(--accent-amber); white-space: nowrap; }
@@ -416,6 +418,8 @@
         <label class="selector-label" for="manualMinutesInput">Minutos leídos</label>
         <input type="number" id="manualMinutesInput" min="0" placeholder="0" inputmode="numeric">
         <svg class="avance-svg" id="minutosSvg" aria-hidden="true" preserveAspectRatio="none">
+          <path id="mBase" pathLength="100"/>
+          <path id="mBase2" pathLength="100"/>
           <path id="mArc" pathLength="100"/>
           <path id="mArc2" pathLength="100"/>
         </svg>
@@ -467,14 +471,14 @@
         <div class="barras" id="ritmoBarras" role="img" aria-label="Minutos y páginas estimadas por día en los últimos 7 días"></div>
         <div class="leyenda" id="ritmoLeyenda"></div>
         <div class="ritmo-fila"><span class="selector-label">Hoy</span><span id="ritmoHoy">0 / 30 min</span></div>
-        <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoHoyBar"></div><div class="progress-bar-gain" id="ritmoHoyExtra"></div></div>
+        <div class="progress-bar-bg turnos"><div class="progress-bar-fill" id="ritmoHoyBar"></div><div class="progress-bar-gain" id="ritmoHoyExtra"></div></div>
         <div class="ritmo-fila"><span class="selector-label">Esta semana</span><span id="retoSemanal">~0 / 200 págs</span></div>
-        <div class="progress-bar-bg"><div class="progress-bar-fill" id="retoSemanalBar"></div><div class="progress-bar-gain" id="retoSemanalExtra"></div></div>
+        <div class="progress-bar-bg turnos"><div class="progress-bar-fill" id="retoSemanalBar"></div><div class="progress-bar-gain" id="retoSemanalExtra"></div></div>
         <div class="ritmo-detalle" id="retoSemanalDetalle"></div>
         <div class="ritmo-fila"><span class="selector-label">Días de lectura</span><span id="ritmoDiasLectura">0 / 4 días</span></div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoDiasLecturaBar"></div></div>
         <div class="ritmo-fila"><span class="selector-label">Terminados <span id="ritmoAnio"></span></span><span id="ritmoLibros">0 / 24</span></div>
-        <div class="progress-bar-bg"><div class="progress-bar-fill" id="ritmoLibrosBar"></div><div class="progress-bar-gain" id="ritmoLibrosExtra"></div></div>
+        <div class="progress-bar-bg turnos"><div class="progress-bar-fill" id="ritmoLibrosBar"></div><div class="progress-bar-gain" id="ritmoLibrosExtra"></div></div>
         <div class="fila-doble fila-triple">
           <div class="minutos-group" id="metaDiariaCard">
             <label class="selector-label" for="metaDiariaInput">Diaria</label>
@@ -1036,6 +1040,35 @@
     // Cada vuelta completa = una meta; las vueltas extra se dibujan encima con otro color.
     // Mientras corre el cronómetro, la punta del avance se ensancha (como si los píxeles se expandieran).
     const COLORES_VUELTA = ['#19d98b', '#9fa4b5', '#737990', '#4e546a'];
+    const TONOS_VUELTA = [['#d9fff0', '#19d98b'], ['#f1f2f7', '#9fa4b5'], ['#c7ccda', '#737990'], ['#aab0c1', '#4e546a']];
+    function gradienteVuelta(indice, direccion) {
+      const tonos = TONOS_VUELTA[((indice % TONOS_VUELTA.length) + TONOS_VUELTA.length) % TONOS_VUELTA.length];
+      return 'linear-gradient(' + (direccion || 'to right') + ', ' + tonos[0] + ', ' + tonos[1] + ')';
+    }
+    function gradienteVueltasCompleto() {
+      const paradas = [];
+      TONOS_VUELTA.forEach(function(tonos, i) { paradas.push(tonos[0] + ' ' + (i * 25) + '%', tonos[1] + ' ' + ((i + 1) * 25) + '%'); });
+      return 'linear-gradient(90deg, ' + paradas.join(', ') + ')';
+    }
+    function pintarProgresoVueltas(barra, extra, progreso) {
+      barra.style.width = Math.min(100, Math.max(0, progreso) / TONOS_VUELTA.length * 100) + '%';
+      barra.style.backgroundImage = gradienteVueltasCompleto();
+      barra.style.backgroundSize = TONOS_VUELTA.length * 100 + '% 100%';
+      barra.style.backgroundPosition = 'left center';
+      extra.style.width = '0%';
+      extra.style.background = '';
+    }
+    function segmentosBarra(minutos, meta) {
+      if (!(minutos > 0) || !(meta > 0)) return '';
+      let restante = minutos, vuelta = 0, html = '';
+      while (restante > 0) {
+        const parte = Math.min(meta, restante);
+        html += '<div class="barra-seg" style="flex:' + parte + ';background:' + gradienteVuelta(vuelta, '180deg') + '"></div>';
+        restante -= parte;
+        vuelta++;
+      }
+      return html;
+    }
     const IDS_ANILLO = ['rTrack', 'rBase', 'rRun', 'rTop', 'rB1', 'rB2', 'rB3', 'rB4', 'rB5', 'rB6', 'rB7', 'rB8', 'rB9', 'rB10', 'rB11', 'rB12', 'rB13', 'rB14', 'rB15', 'rB16', 'rB17', 'rB18', 'rB19', 'rB20', 'rB21', 'rB22', 'rB23', 'rB24'];
     // La punta: 24 capas (antes 16) con pasos finos para que el ahusamiento sea
     // liso, sin escalones, y un poco más pequeña (0,065 de largo y 5,2 px de
@@ -1160,6 +1193,31 @@
     // (baseId1/baseId2/baseColor), primero se pinta el marco completo con el color base
     // y encima la fracción en curso: así la vuelta nueva va borrando la anterior, como
     // el gusanito y la barra de "Hoy".
+    function gradienteMarco(svg, color, width, height) {
+      let indice = COLORES_VUELTA.indexOf(color);
+      if (indice < 0) indice = 0;
+      const id = 'grad-' + svg.id + '-' + indice;
+      let defs = svg.querySelector('defs');
+      if (!defs) { defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs'); svg.insertBefore(defs, svg.firstChild); }
+      let grad = svg.querySelector('[id="' + id + '"]');
+      if (!grad) {
+        grad = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+        grad.setAttribute('id', id);
+        grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+        const a = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+        a.setAttribute('offset', '0%'); a.setAttribute('stop-color', TONOS_VUELTA[indice][0]);
+        const b = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+        b.setAttribute('offset', '100%'); b.setAttribute('stop-color', TONOS_VUELTA[indice][1]);
+        grad.appendChild(a); grad.appendChild(b); defs.appendChild(grad);
+      }
+      grad.setAttribute('x1', '0'); grad.setAttribute('y1', '0');
+      grad.setAttribute('x2', String(width)); grad.setAttribute('y2', String(height));
+      return 'url(#' + id + ')';
+    }
+    function tramoMarco(svg, id, ini, fin, color, grosor, width, height) {
+      const stroke = color ? gradienteMarco(svg, color, width, height) : color;
+      tramo(id, ini, fin, stroke, grosor);
+    }
     function pintarMarcoSimetrico(cardId, svgId, id1, id2, fraccion, previo, color, baseId1, baseId2, baseColor) {
       const card = $(cardId);
       if (!card) return previo;
@@ -1178,8 +1236,8 @@
       }
       if (baseId1) {
         if (baseColor) {
-          tramo(baseId1, 0, 0.5, baseColor, g);
-          tramo(baseId2, 0.5, 1, baseColor, g);
+          tramoMarco(svg, baseId1, 0, 0.5, baseColor, g, W, H);
+          tramoMarco(svg, baseId2, 0.5, 1, baseColor, g, W, H);
         } else {
           tramo(baseId1, 0, 0, '', g);
           tramo(baseId2, 0, 0, '', g);
@@ -1187,8 +1245,8 @@
       }
       const mitad = Math.min(1, Math.max(0, fraccion)) / 2;
       const colorTrazo = color || 'var(--accent-green)';
-      tramo(id1, 0, mitad, colorTrazo, g);
-      tramo(id2, 1 - mitad, 1, colorTrazo, g);
+      tramoMarco(svg, id1, 0, mitad, colorTrazo, g, W, H);
+      tramoMarco(svg, id2, 1 - mitad, 1, colorTrazo, g, W, H);
       return previo;
     }
 
@@ -1205,8 +1263,9 @@
     function pintarMarcoMinutos() {
       const meta = leerMetas().diaria;
       const mins = Math.max(0, Number($('manualMinutesInput').value) || 0);
-      const frac = meta > 0 ? Math.min(1, mins / meta) : 0;
-      trazoMinutosPrevio = pintarMarcoSimetrico('minutosCard', 'minutosSvg', 'mArc', 'mArc2', frac, trazoMinutosPrevio);
+      const vf = vueltaYFraccion(meta > 0 ? mins / meta : 0);
+      const base = vf.vuelta >= 1 ? COLORES_VUELTA[(vf.vuelta - 1) % COLORES_VUELTA.length] : null;
+      trazoMinutosPrevio = pintarMarcoSimetrico('minutosCard', 'minutosSvg', 'mArc', 'mArc2', vf.frac, trazoMinutosPrevio, COLORES_VUELTA[vf.vuelta % COLORES_VUELTA.length], 'mBase', 'mBase2', base);
     }
 
     let trazoMetaDiariaPrevio = '';
@@ -2686,7 +2745,7 @@
       }
       $('ritmoBarras').innerHTML = dias.map(function(x) {
         return '<div class="barra-col"><span class="barra-val">' + (x.m || '') + '</span>' +
-          '<div class="barra-track"><div class="barra" style="height:' + Math.round(x.m / max * 100) + '%"></div></div>' +
+          '<div class="barra-track"><div class="barra" style="height:' + Math.round(x.m / max * 100) + '%">' + segmentosBarra(x.m, metas.diaria) + '</div></div>' +
           '<span class="barra-dia' + (x.hoy ? ' hoy' : '') + '">' + x.letra + '</span>' +
           '<span class="barra-pags">' + (Math.floor(x.p) || '') + '</span></div>';
       }).join('');
@@ -2697,11 +2756,7 @@
       $('ritmoHoy').textContent = hoy + ' / ' + metas.diaria + ' min' + (vueltasHoy >= 1 ? ' 🏆' : '');
       const barraHoy = $('ritmoHoyBar');
       const extraHoy = $('ritmoHoyExtra');
-      barraHoy.style.width = Math.min(100, rv * 100) + '%';
-      barraHoy.style.background = vueltasHoy >= 1 ? COLORES_VUELTA[(vueltasHoy - 1) % 4] : '';
-      extraHoy.style.width = vueltasHoy >= 1 ? Math.round((rv - vueltasHoy) * 100) + '%' : '0%';
-      extraHoy.style.background = COLORES_VUELTA[vueltasHoy % 4];
-      extraHoy.style.opacity = 1;
+      pintarProgresoVueltas(barraHoy, extraHoy, rv);
       const pags7 = Math.floor(dias.reduce(function(a, x) { return a + (x.p || 0); }, 0));
       $('ritmoResumen7').innerHTML = 'Últimos 7 días: <b>' + formatearMin(semana) + '</b> · <b>~' + pags7 + ' págs</b>';
       const pagsSemana = paginasSemanaActual();
@@ -2722,11 +2777,7 @@
       const vueltasSem = Math.floor(rvSem);
       const barraReto = $('retoSemanalBar');
       const extraReto = $('retoSemanalExtra');
-      barraReto.style.width = Math.min(100, rvSem * 100) + '%';
-      barraReto.style.background = vueltasSem >= 1 ? COLORES_VUELTA[(vueltasSem - 1) % 4] : '';
-      extraReto.style.width = vueltasSem >= 1 ? Math.round((rvSem - vueltasSem) * 100) + '%' : '0%';
-      extraReto.style.background = COLORES_VUELTA[vueltasSem % 4];
-      extraReto.style.opacity = 1;
+      pintarProgresoVueltas(barraReto, extraReto, rvSem);
       const r = lsGet('resumenCache', {});
       $('ritmoAnio').textContent = r.anio || new Date().getFullYear();
       const term = terminadosAnio();
@@ -2735,11 +2786,7 @@
       const vueltasLib = Math.floor(rvLib);
       const barraLib = $('ritmoLibrosBar');
       const extraLib = $('ritmoLibrosExtra');
-      barraLib.style.width = Math.min(100, rvLib * 100) + '%';
-      barraLib.style.background = vueltasLib >= 1 ? COLORES_VUELTA[(vueltasLib - 1) % 4] : '';
-      extraLib.style.width = vueltasLib >= 1 ? Math.round((rvLib - vueltasLib) * 100) + '%' : '0%';
-      extraLib.style.background = COLORES_VUELTA[vueltasLib % 4];
-      extraLib.style.opacity = 1;
+      pintarProgresoVueltas(barraLib, extraLib, rvLib);
       pintarMarcoMetaDiaria();
       pintarMarcoMetaAnual();
       pintarMarcoMetaSemanal();
