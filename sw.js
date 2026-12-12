@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para abrirla sin conexión.
 // Los datos (Apps Script) nunca pasan por la caché: la app los guarda por su cuenta.
-const CACHE = 'cronometro-v43';
+const CACHE = 'cronometro-v44';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function(e) {
@@ -47,8 +47,11 @@ self.addEventListener('fetch', function(e) {
     const key = req.mode === 'navigate' ? new Request(url.origin + url.pathname) : req;
     const hit = await c.match(key, { ignoreSearch: true });
     const red = fetch(req.url, { cache: 'no-cache' })
-      .then(function(r) { if (r.ok) c.put(key, r.clone()); return r; })
+      .then(async function(r) { if (r.ok) { try { await c.put(key, r.clone()); } catch (err) {} } return r; })
       .catch(function() { return null; });
-    return hit || (await red) || (await c.match('./index.html')) || Response.error();
+    // Con copia guardada se responde ya, pero se mantiene vivo el worker hasta
+    // terminar de guardar la versión nueva (si no, el navegador puede cortarlo).
+    if (hit) { e.waitUntil(red); return hit; }
+    return (await red) || (await c.match('./index.html')) || Response.error();
   }));
 });
