@@ -1042,8 +1042,8 @@
     // El anillo es una barra de progreso sobre el borde del reloj: la meta diaria recorre el perímetro.
     // Cada vuelta completa = una meta; las vueltas extra se dibujan encima con otro color.
     // Mientras corre el cronómetro, la punta del avance se ensancha (como si los píxeles se expandieran).
-    const COLORES_VUELTA = ['#19d98b', '#9fa4b5', '#737990', '#4e546a'];
-    const TONOS_VUELTA = [['#c9ffe8', '#19d98b'], ['#a8f4d0', '#12bd78'], ['#7fe5b4', '#0fa267'], ['#58d49b', '#087e53']];
+    const COLORES_VUELTA = ['#19d98b', '#159bd0', '#9061dd', '#e8a12a'];
+    const TONOS_VUELTA = [['#c9ffe8', '#19d98b'], ['#bceeff', '#159bd0'], ['#e4ccff', '#9061dd'], ['#ffe5a8', '#e8a12a']];
     function gradienteVuelta(indice, direccion) {
       const tonos = TONOS_VUELTA[((indice % TONOS_VUELTA.length) + TONOS_VUELTA.length) % TONOS_VUELTA.length];
       return 'linear-gradient(' + (direccion || 'to right') + ', ' + tonos[0] + ', ' + tonos[1] + ')';
