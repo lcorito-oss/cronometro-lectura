@@ -1345,8 +1345,12 @@
       orbesUltimo = tiempo;
       // Area libre: de una punta del avance a la otra pasando por abajo.
       // El avance es el limite: los orbes rebotan en sus puntas sin entrar.
-      const iniLibre = avanceAnillo / 2;
-      const finLibre = 1 - avanceAnillo / 2;
+      // Aunque el cronometro este detenido, empezando o con la meta recien
+      // cumplida, los orbes nunca se quedan parados en un punto: siempre les
+      // queda un tramo libre minimo abajo para seguir rebotando.
+      const avanceOrbes = Math.min(avanceAnillo, 0.92);
+      const iniLibre = avanceOrbes / 2;
+      const finLibre = 1 - avanceOrbes / 2;
       for (const o of ORBES) {
         o.s += o.v * factorOrbe(o, tiempo) * dt;
         if (o.s > finLibre) { o.s = finLibre; o.v = -Math.abs(o.v); }
