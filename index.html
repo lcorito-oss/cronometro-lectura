@@ -1319,11 +1319,21 @@
     // ellos (al encontrarse intercambian velocidades, destellan en blanco un
     // instante y crecen). La posicion s se mide desde arriba al centro:
     // el avance cubre de -avance/2 a +avance/2 sobre el camino.
+    // Cada orbe con su manera de ser, todos mas lentos que antes:
+    // el rojo, tranquilo y constante; el azul, a ratos se detiene casi y
+    // luego acelera, como si pensara; el verde, casi siempre despacio pero
+    // de repente echa una carrerita.
     const ORBES = [
-      { id: 'orbe1', color: '#ff3b5c', s: 0.30, v: 0.10, destello: 0 },
-      { id: 'orbe2', color: '#4da3ff', s: 0.50, v: -0.14, destello: 0 },
-      { id: 'orbe3', color: '#3ddc84', s: 0.70, v: 0.18, destello: 0 }
+      { id: 'orbe1', color: '#ff3b5c', s: 0.30, v: 0.035, destello: 0, modo: 'constante', fase: 0 },
+      { id: 'orbe2', color: '#4da3ff', s: 0.50, v: -0.05, destello: 0, modo: 'pensativo', fase: 2.1 },
+      { id: 'orbe3', color: '#3ddc84', s: 0.70, v: 0.045, destello: 0, modo: 'carreritas', fase: 4.4 }
     ];
+    function factorOrbe(o, tiempo) {
+      const t = tiempo / 1000 + o.fase;
+      if (o.modo === 'pensativo') return 0.15 + 0.85 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.9), 2);
+      if (o.modo === 'carreritas') return Math.sin(t * 0.55) > 0.82 ? 3.2 : 0.55;
+      return 1;
+    }
     let orbesUltimo = 0;
     function bucleOrbes(tiempo) {
       requestAnimationFrame(bucleOrbes);
@@ -1338,7 +1348,7 @@
       const iniLibre = avanceAnillo / 2;
       const finLibre = 1 - avanceAnillo / 2;
       for (const o of ORBES) {
-        o.s += o.v * dt;
+        o.s += o.v * factorOrbe(o, tiempo) * dt;
         if (o.s > finLibre) { o.s = finLibre; o.v = -Math.abs(o.v); }
         if (o.s < iniLibre) { o.s = iniLibre; o.v = Math.abs(o.v); }
         o.destello = Math.max(0, o.destello - dt * 3);
