@@ -1312,16 +1312,17 @@
       }
     }
 
-    // Tres orbes rebotando dentro de la barra de avance del anillo, como las
+    // Tres orbes rebotando por el area libre del anillo, fuera de la barra de
+    // avance (el avance es su limite), como las
     // pelotitas del reloj de Fibonacci en sus espirales: cada uno con su
     // velocidad y su sentido, rebotan en las dos puntas del avance y entre
     // ellos (al encontrarse intercambian velocidades, destellan en blanco un
     // instante y crecen). La posicion s se mide desde arriba al centro:
     // el avance cubre de -avance/2 a +avance/2 sobre el camino.
     const ORBES = [
-      { id: 'orbe1', color: '#ff3b5c', s: -0.06, v: 0.10, destello: 0 },
-      { id: 'orbe2', color: '#4da3ff', s: 0.02, v: -0.14, destello: 0 },
-      { id: 'orbe3', color: '#3ddc84', s: 0.09, v: 0.18, destello: 0 }
+      { id: 'orbe1', color: '#ff3b5c', s: 0.30, v: 0.10, destello: 0 },
+      { id: 'orbe2', color: '#4da3ff', s: 0.50, v: -0.14, destello: 0 },
+      { id: 'orbe3', color: '#3ddc84', s: 0.70, v: 0.18, destello: 0 }
     ];
     let orbesUltimo = 0;
     function bucleOrbes(tiempo) {
@@ -1332,11 +1333,14 @@
       if (!L) return;
       const dt = Math.min(0.05, (tiempo - orbesUltimo) / 1000 || 0.016);
       orbesUltimo = tiempo;
-      const mitad = Math.max(0.02, avanceAnillo / 2);   // puntas del avance
+      // Area libre: de una punta del avance a la otra pasando por abajo.
+      // El avance es el limite: los orbes rebotan en sus puntas sin entrar.
+      const iniLibre = avanceAnillo / 2;
+      const finLibre = 1 - avanceAnillo / 2;
       for (const o of ORBES) {
         o.s += o.v * dt;
-        if (o.s > mitad) { o.s = mitad; o.v = -Math.abs(o.v); }
-        if (o.s < -mitad) { o.s = -mitad; o.v = Math.abs(o.v); }
+        if (o.s > finLibre) { o.s = finLibre; o.v = -Math.abs(o.v); }
+        if (o.s < iniLibre) { o.s = iniLibre; o.v = Math.abs(o.v); }
         o.destello = Math.max(0, o.destello - dt * 3);
       }
       // Encuentros dentro de la barra: rebotan intercambiando velocidades
