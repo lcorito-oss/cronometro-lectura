@@ -1360,6 +1360,11 @@
           const a = ORBES[i], b = ORBES[j];
           if (Math.abs(a.s - b.s) < cerca && (a.v - b.v) * Math.sign(b.s - a.s || 1) > 0) {
             const va = a.v; a.v = b.v; b.v = va;
+            // Al chocar tambien se intercambian la actitud: el tranquilo puede
+            // salir pensativo y el de las carreritas, constante.
+            const ma = a.modo, fa = a.fase;
+            a.modo = b.modo; a.fase = b.fase;
+            b.modo = ma; b.fase = fa;
             a.destello = 1; b.destello = 1;
           }
         }
