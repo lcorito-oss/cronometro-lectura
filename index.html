@@ -116,9 +116,6 @@
     .timer-meta { margin-top: 10px; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.5px; color: var(--text-secondary); }
     .timer-meta.ok { color: var(--accent-green); }
     .timer-display { background-color: #111216; border-radius: 18px; padding: 20px 12px; text-align: center; }
-    .timer-display { position: relative; overflow: hidden; }
-    #orbes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    .timer-display .digits, .timer-display .timer-meta { position: relative; z-index: 1; }
     @keyframes pulso {
       0%, 100% { box-shadow: 0 0 0 rgba(0, 255, 136, 0); }
       50% { box-shadow: 0 0 24px rgba(0, 255, 136, 0.18); }
@@ -362,7 +359,6 @@
 
     <div class="ring" id="ring">
       <div class="timer-display" id="timerDisplay">
-        <canvas id="orbes" aria-hidden="true"></canvas>
         <div class="digits" id="timer" aria-label="0 minutos"><span class="timer-number">0</span><span class="timer-unit">min</span></div>
         <div class="timer-meta" id="timerMeta"></div>
       </div>
@@ -374,6 +370,9 @@
         <path id="rRun2" pathLength="100"/>
         <path id="rTop" pathLength="100"/>
         <path id="rTop2" pathLength="100"/>
+        <circle class="orbe" id="orbe1" r="5.5"/>
+        <circle class="orbe" id="orbe2" r="5.5"/>
+        <circle class="orbe" id="orbe3" r="5.5"/>
       </svg>
     </div>
 
@@ -1311,92 +1310,55 @@
       }
     }
 
-    // Tres orbes rebotando dentro del recuadro del crono, como las pelotitas
-    // del reloj de Fibonacci: cada uno con su velocidad y su rumbo, rebotan en
-    // las paredes y entre ellos (al chocar intercambian velocidades, destellan
-    // en blanco un instante y crecen). Van detras de los digitos.
-    const ORBES_COLORES = ['#ff3b5c', '#4da3ff', '#3ddc84'];
-    let orbes = null;
+    // Tres orbes viajando por el camino del avance (el anillo), como las
+    // pelotitas del reloj de Fibonacci por sus espirales: cada uno con su
+    // velocidad y su sentido, y al encontrarse rebotan intercambiando
+    // velocidades, destellan en blanco un instante y crecen.
+    const ORBES = [
+      { id: 'orbe1', color: '#ff3b5c', u: 0.08, v: 0.045, destello: 0 },
+      { id: 'orbe2', color: '#4da3ff', u: 0.42, v: -0.065, destello: 0 },
+      { id: 'orbe3', color: '#3ddc84', u: 0.75, v: 0.085, destello: 0 }
+    ];
     let orbesUltimo = 0;
-    function iniciarOrbes() {
-      const caja = $('timerDisplay');
-      const W = caja.offsetWidth, H = caja.offsetHeight;
-      if (!W || !H) return;
-      const lienzo = $('orbes');
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      lienzo.width = W * dpr;
-      lienzo.height = H * dpr;
-      if (!orbes) {
-        orbes = ORBES_COLORES.map(function(color, i) {
-          const ang = Math.random() * Math.PI * 2;
-          const vel = 55 + i * 18 + Math.random() * 15;   // cada uno a su ritmo
-          return {
-            x: W * (0.25 + 0.25 * i), y: H * (0.3 + 0.2 * i),
-            vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel,
-            r: 7, color: color, destello: 0
-          };
-        });
-      }
-      orbes.forEach(function(o) {
-        o.x = Math.max(o.r, Math.min(W - o.r, o.x));
-        o.y = Math.max(o.r, Math.min(H - o.r, o.y));
-      });
-    }
     function bucleOrbes(tiempo) {
       requestAnimationFrame(bucleOrbes);
-      const caja = $('timerDisplay');
-      const W = caja.offsetWidth, H = caja.offsetHeight;
-      if (!W || !H) return;
-      if (!orbes) iniciarOrbes();
+      const camino = $('rTrack');
+      if (!camino || !camino.getTotalLength) return;
+      const L = camino.getTotalLength();
+      if (!L) return;
       const dt = Math.min(0.05, (tiempo - orbesUltimo) / 1000 || 0.016);
       orbesUltimo = tiempo;
-      for (const o of orbes) {
-        o.x += o.vx * dt;
-        o.y += o.vy * dt;
-        if (o.x < o.r) { o.x = o.r; o.vx = Math.abs(o.vx); }
-        if (o.x > W - o.r) { o.x = W - o.r; o.vx = -Math.abs(o.vx); }
-        if (o.y < o.r) { o.y = o.r; o.vy = Math.abs(o.vy); }
-        if (o.y > H - o.r) { o.y = H - o.r; o.vy = -Math.abs(o.vy); }
+      for (const o of ORBES) {
+        o.u = ((o.u + o.v * dt) % 1 + 1) % 1;
         o.destello = Math.max(0, o.destello - dt * 3);
       }
-      // Choques entre orbes: intercambian la velocidad a lo largo de la normal
-      for (let i = 0; i < orbes.length; i++) {
-        for (let j = i + 1; j < orbes.length; j++) {
-          const a = orbes[i], b = orbes[j];
-          const dx = b.x - a.x, dy = b.y - a.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist > 0 && dist < a.r + b.r) {
-            const nx = dx / dist, ny = dy / dist;
-            const va = a.vx * nx + a.vy * ny;
-            const vb = b.vx * nx + b.vy * ny;
-            if (va - vb > 0) {
-              a.vx += (vb - va) * nx; a.vy += (vb - va) * ny;
-              b.vx += (va - vb) * nx; b.vy += (va - vb) * ny;
+      // Encuentros sobre el camino: si dos orbes se acercan, rebotan
+      // intercambiando velocidades (como en el Fibonacci).
+      const cerca = 11 / L;   // distancia de choque en fraccion del perimetro
+      for (let i = 0; i < ORBES.length; i++) {
+        for (let j = i + 1; j < ORBES.length; j++) {
+          const a = ORBES[i], b = ORBES[j];
+          let du = Math.abs(a.u - b.u);
+          du = Math.min(du, 1 - du);
+          if (du < cerca) {
+            const va = a.v, vb = b.v;
+            // Solo rebota si se estan acercando, para no vibrar pegados
+            let d = ((b.u - a.u) % 1 + 1.5) % 1 - 0.5;
+            if ((va - vb) * Math.sign(d || 1) > 0) {
+              a.v = vb; b.v = va;
               a.destello = 1; b.destello = 1;
             }
-            const empuje = (a.r + b.r - dist) / 2;
-            a.x -= nx * empuje; a.y -= ny * empuje;
-            b.x += nx * empuje; b.y += ny * empuje;
           }
         }
       }
-      const lienzo = $('orbes');
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (lienzo.width !== Math.round(W * dpr) || lienzo.height !== Math.round(H * dpr)) iniciarOrbes();
-      const ctx = lienzo.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      for (const o of orbes) {
-        const radio = o.r * (1 + 0.8 * o.destello);
-        ctx.beginPath();
-        ctx.arc(o.x, o.y, radio, 0, Math.PI * 2);
-        ctx.fillStyle = o.destello > 0.55 ? '#ffffff' : o.color;
-        ctx.globalAlpha = 0.85;
-        ctx.shadowColor = o.color;
-        ctx.shadowBlur = 12;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.shadowBlur = 0;
+      for (const o of ORBES) {
+        const p = camino.getPointAtLength(o.u * L);
+        const el = $(o.id);
+        el.setAttribute('cx', p.x);
+        el.setAttribute('cy', p.y);
+        el.setAttribute('r', (5.5 * (1 + 0.8 * o.destello)).toFixed(1));
+        el.style.fill = o.destello > 0.55 ? '#ffffff' : o.color;
+        el.style.filter = 'drop-shadow(0 0 4px ' + o.color + ')';
       }
     }
     requestAnimationFrame(bucleOrbes);
