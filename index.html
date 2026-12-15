@@ -370,9 +370,9 @@
         <path id="rRun2" pathLength="100"/>
         <path id="rTop" pathLength="100"/>
         <path id="rTop2" pathLength="100"/>
-        <circle class="orbe" id="orbe1" r="5.5"/>
-        <circle class="orbe" id="orbe2" r="5.5"/>
-        <circle class="orbe" id="orbe3" r="5.5"/>
+        <circle class="orbe" id="orbe1" r="3.5"/>
+        <circle class="orbe" id="orbe2" r="3.5"/>
+        <circle class="orbe" id="orbe3" r="3.5"/>
       </svg>
     </div>
 
@@ -1370,7 +1370,7 @@
         const el = $(o.id);
         el.setAttribute('cx', p.x);
         el.setAttribute('cy', p.y);
-        el.setAttribute('r', (5.5 * (1 + 0.8 * o.destello)).toFixed(1));
+        el.setAttribute('r', (3.5 * (1 + 0.8 * o.destello)).toFixed(1));
         el.style.fill = o.destello > 0.55 ? '#ffffff' : o.color;
         el.style.filter = 'drop-shadow(0 0 4px ' + o.color + ')';
       }
