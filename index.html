@@ -1044,6 +1044,7 @@
     const IDS_ANILLO = ['rTrack', 'rBase', 'rBase2', 'rRun', 'rRun2', 'rTop', 'rTop2'];
     let trazoPrevio = '';
     let posPrevia = 0;
+    let avanceAnillo = 0;   // fraccion de la vuelta en curso, para los orbes
 
     // Rectángulo redondeado (línea central) que empieza arriba al centro y gira en sentido horario
     function trazoMarco(W, H, g, radio) {
@@ -1285,6 +1286,7 @@
         requestAnimationFrame(function() { requestAnimationFrame(function() { svg.classList.remove('sin-anim'); }); });
       }
       posPrevia = cabeza;
+      avanceAnillo = Math.min(1, Math.max(0, cabeza));
 
       const cumplida = vueltas >= 1;
       const acum = Math.floor(hoy + sesion);
@@ -1310,14 +1312,16 @@
       }
     }
 
-    // Tres orbes viajando por el camino del avance (el anillo), como las
-    // pelotitas del reloj de Fibonacci por sus espirales: cada uno con su
-    // velocidad y su sentido, y al encontrarse rebotan intercambiando
-    // velocidades, destellan en blanco un instante y crecen.
+    // Tres orbes rebotando dentro de la barra de avance del anillo, como las
+    // pelotitas del reloj de Fibonacci en sus espirales: cada uno con su
+    // velocidad y su sentido, rebotan en las dos puntas del avance y entre
+    // ellos (al encontrarse intercambian velocidades, destellan en blanco un
+    // instante y crecen). La posicion s se mide desde arriba al centro:
+    // el avance cubre de -avance/2 a +avance/2 sobre el camino.
     const ORBES = [
-      { id: 'orbe1', color: '#ff3b5c', u: 0.08, v: 0.045, destello: 0 },
-      { id: 'orbe2', color: '#4da3ff', u: 0.42, v: -0.065, destello: 0 },
-      { id: 'orbe3', color: '#3ddc84', u: 0.75, v: 0.085, destello: 0 }
+      { id: 'orbe1', color: '#ff3b5c', s: -0.06, v: 0.10, destello: 0 },
+      { id: 'orbe2', color: '#4da3ff', s: 0.02, v: -0.14, destello: 0 },
+      { id: 'orbe3', color: '#3ddc84', s: 0.09, v: 0.18, destello: 0 }
     ];
     let orbesUltimo = 0;
     function bucleOrbes(tiempo) {
@@ -1328,31 +1332,27 @@
       if (!L) return;
       const dt = Math.min(0.05, (tiempo - orbesUltimo) / 1000 || 0.016);
       orbesUltimo = tiempo;
+      const mitad = Math.max(0.02, avanceAnillo / 2);   // puntas del avance
       for (const o of ORBES) {
-        o.u = ((o.u + o.v * dt) % 1 + 1) % 1;
+        o.s += o.v * dt;
+        if (o.s > mitad) { o.s = mitad; o.v = -Math.abs(o.v); }
+        if (o.s < -mitad) { o.s = -mitad; o.v = Math.abs(o.v); }
         o.destello = Math.max(0, o.destello - dt * 3);
       }
-      // Encuentros sobre el camino: si dos orbes se acercan, rebotan
-      // intercambiando velocidades (como en el Fibonacci).
-      const cerca = 11 / L;   // distancia de choque en fraccion del perimetro
+      // Encuentros dentro de la barra: rebotan intercambiando velocidades
+      const cerca = 11 / L;
       for (let i = 0; i < ORBES.length; i++) {
         for (let j = i + 1; j < ORBES.length; j++) {
           const a = ORBES[i], b = ORBES[j];
-          let du = Math.abs(a.u - b.u);
-          du = Math.min(du, 1 - du);
-          if (du < cerca) {
-            const va = a.v, vb = b.v;
-            // Solo rebota si se estan acercando, para no vibrar pegados
-            let d = ((b.u - a.u) % 1 + 1.5) % 1 - 0.5;
-            if ((va - vb) * Math.sign(d || 1) > 0) {
-              a.v = vb; b.v = va;
-              a.destello = 1; b.destello = 1;
-            }
+          if (Math.abs(a.s - b.s) < cerca && (a.v - b.v) * Math.sign(b.s - a.s || 1) > 0) {
+            const va = a.v; a.v = b.v; b.v = va;
+            a.destello = 1; b.destello = 1;
           }
         }
       }
       for (const o of ORBES) {
-        const p = camino.getPointAtLength(o.u * L);
+        const u = ((o.s % 1) + 1) % 1;
+        const p = camino.getPointAtLength(u * L);
         const el = $(o.id);
         el.setAttribute('cx', p.x);
         el.setAttribute('cy', p.y);
