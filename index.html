@@ -1341,7 +1341,10 @@
       if (!camino || !camino.getTotalLength) return;
       const L = camino.getTotalLength();
       if (!L) return;
-      const dt = Math.min(0.05, (tiempo - orbesUltimo) / 1000 || 0.016);
+      // Los orbes son la senal de que el cronometro corre, ahora que ya no
+      // esta el gusanito: congelados mientras esta detenido o en pausa, y en
+      // cuanto arranca empiezan a moverse.
+      const dt = isRunning ? Math.min(0.05, (tiempo - orbesUltimo) / 1000 || 0.016) : 0;
       orbesUltimo = tiempo;
       // Area libre: de una punta del avance a la otra pasando por abajo.
       // El avance es el limite: los orbes rebotan en sus puntas sin entrar.
