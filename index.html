@@ -1323,10 +1323,12 @@
     // el rojo, tranquilo y constante; el azul, a ratos se detiene casi y
     // luego acelera, como si pensara; el verde, casi siempre despacio pero
     // de repente echa una carrerita.
+    // Colores propios, distintos de los de las barras de avance: rosa,
+    // blanco perla y azul hielo. Arrancan en posiciones al azar.
     const ORBES = [
-      { id: 'orbe1', color: '#ff3b5c', s: 0.30, v: 0.035, destello: 0, modo: 'constante', fase: 0 },
-      { id: 'orbe2', color: '#4da3ff', s: 0.50, v: -0.05, destello: 0, modo: 'pensativo', fase: 2.1 },
-      { id: 'orbe3', color: '#3ddc84', s: 0.70, v: 0.045, destello: 0, modo: 'carreritas', fase: 4.4 }
+      { id: 'orbe1', color: '#ff5da2', s: 0.15 + Math.random() * 0.7, v: 0.035, destello: 0, modo: 'constante', fase: 0, saltoEn: 0 },
+      { id: 'orbe2', color: '#f2f4f8', s: 0.15 + Math.random() * 0.7, v: -0.05, destello: 0, modo: 'pensativo', fase: 2.1, saltoEn: 0 },
+      { id: 'orbe3', color: '#a8d8ff', s: 0.15 + Math.random() * 0.7, v: 0.045, destello: 0, modo: 'carreritas', fase: 4.4, saltoEn: 0 }
     ];
     function factorOrbe(o, tiempo) {
       const t = tiempo / 1000 + o.fase;
@@ -1355,6 +1357,14 @@
       const iniLibre = avanceOrbes / 2;
       const finLibre = 1 - avanceOrbes / 2;
       for (const o of ORBES) {
+        if (dt > 0) {
+          if (!o.saltoEn) o.saltoEn = tiempo + 3500 + Math.random() * 5500;
+          if (tiempo >= o.saltoEn && finLibre - iniLibre > 0.08) {
+            o.s = iniLibre + Math.random() * (finLibre - iniLibre);
+            o.destello = 1;
+            o.saltoEn = tiempo + 3500 + Math.random() * 5500;
+          }
+        }
         o.s += o.v * factorOrbe(o, tiempo) * dt;
         if (o.s > finLibre) { o.s = finLibre; o.v = -Math.abs(o.v); }
         if (o.s < iniLibre) { o.s = iniLibre; o.v = Math.abs(o.v); }
