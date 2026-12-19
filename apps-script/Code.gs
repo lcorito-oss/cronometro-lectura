@@ -674,6 +674,22 @@ function getResumen() {
     if (x.p > prev) ultimoAvance[clave] = x.p;
   });
 
+  // Promedio ponderado de libros con páginas y minutos registrados.
+  // Usa el mismo avance máximo por libro que el cálculo de páginas diarias.
+  const minutosPorLibro = {};
+  filas.forEach(function(x) {
+    const clave = x.titulo.toLowerCase();
+    if (clave && x.mins > 0) minutosPorLibro[clave] = (minutosPorLibro[clave] || 0) + x.mins;
+  });
+  const ritmoHistorico = { paginas: 0, minutos: 0 };
+  Object.keys(ultimoAvance).forEach(function(clave) {
+    const tp = (libros[clave] && Number(libros[clave].totalPages)) || 0;
+    if (tp > 0 && minutosPorLibro[clave] > 0) {
+      ritmoHistorico.paginas += ultimoAvance[clave] / 100 * tp;
+      ritmoHistorico.minutos += minutosPorLibro[clave];
+    }
+  });
+  res.ritmoHistorico = ritmoHistorico;
   res.terminados = Object.keys(terminados).length;
   return res;
 }

@@ -82,6 +82,8 @@
     .progress-pages { font-size: 0.75rem; color: var(--text-primary); font-weight: 600; margin-top: 6px; white-space: nowrap; cursor: pointer; text-align: center; }
     .progress-pages .falta-txt { color: var(--text-secondary); font-weight: 400; }
     .progress-pages b { color: var(--accent-green); }
+    .ritmo-comparado { font-size: 0.72rem; color: var(--text-secondary); margin-top: 3px; text-align: center; }
+    .ritmo-comparado[hidden] { display: none; }
     .ultima-sesion { font-size: 0.72rem; color: var(--text-secondary); margin-top: 4px; text-align: center; }
     .libro-autor { font-size: 0.78rem; color: var(--accent-green); margin-top: 2px; margin-bottom: -6px; text-align: center; }
     .total-pages-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.85rem; color: var(--text-secondary); }
@@ -336,6 +338,7 @@
 
       <div class="progress-container">
         <div class="progress-pages" id="progressPagesText" hidden title="Toca para corregir el total de páginas"></div>
+        <div class="ritmo-comparado" id="ritmoComparado" hidden></div>
         <div class="ultima-sesion" id="ultimaSesionText" hidden></div>
         <div class="total-pages-row" id="totalPagesRow" hidden>
           <label for="totalPagesInput">Páginas totales</label>
@@ -1929,7 +1932,25 @@
     // una vez tecleado se oculta (y se vuelve a mostrar tocando la línea para corregir).
     // Si el total vino de la hoja y aún no se confirmó, se muestra ya lleno para
     // confirmarlo o corregirlo; al salir del campo queda confirmado y se oculta.
+// Compara el ritmo del libro con el promedio ponderado de la hoja.
+    function actualizarRitmoComparado() {
+      const el = $('ritmoComparado');
+      const titulo = getSelectedBookTitle();
+      const historico = (lsGet('resumenCache', {}) || {}).ritmoHistorico;
+      const ritmo = titulo ? paginasPorHora(titulo, paginasTotalesDe(titulo)) : 0;
+      if (!el || !historico || !(historico.paginas > 0) || !(historico.minutos > 0) || !(ritmo > 0)) {
+        if (el) el.hidden = true;
+        return;
+      }
+      const promedio = historico.paginas / historico.minutos * 60;
+      const diferencia = Math.round((ritmo / promedio - 1) * 100);
+      const signo = diferencia > 0 ? '+' : '';
+      el.textContent = Math.round(ritmo) + ' págs/h · ' + signo + diferencia + '% vs. promedio';
+      el.title = 'Promedio histórico: ' + Math.round(promedio) + ' págs/h';
+      el.hidden = false;
+    }
     function actualizarPaginasLibro() {
+      actualizarRitmoComparado();
       const titulo = getSelectedBookTitle();
       const total = paginasTotalesDe(titulo);
       const esNuevo = $('bookSelect').value === '__NEW__';
@@ -2710,6 +2731,7 @@
         const r = await apiGet({ action: 'resumen' });
         if (r && r.dias) {
           lsSet('resumenCache', r);
+          actualizarRitmoComparado();
           renderRitmo();
         }
       } catch (e) {}
