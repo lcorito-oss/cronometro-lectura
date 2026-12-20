@@ -313,6 +313,8 @@
     .midnight-kindle-group { margin-top: 16px; }
   #sky{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:0}
 .card{position:relative;z-index:1}
+  [role="button"] { cursor: pointer; }
+  [role="button"]:focus-visible { outline: 2px solid var(--accent-green); outline-offset: 2px; border-radius: 6px; }
 </style>
 </head>
 <body>
@@ -335,7 +337,7 @@
       </div>
 
       <div class="progress-container">
-        <div class="progress-pages" id="progressPagesText" hidden title="Toca para corregir el total de páginas"></div>
+        <div class="progress-pages" id="progressPagesText" role="button" tabindex="0" hidden title="Toca para corregir el total de páginas"></div>
         <div class="ultima-sesion" id="ultimaSesionText" hidden></div>
         <div class="total-pages-row" id="totalPagesRow" hidden>
           <label for="totalPagesInput">Páginas totales</label>
@@ -412,7 +414,7 @@
         </svg>
       </div>
       <div class="input-group tiempo-restante-group" id="tiempoRestanteGroup">
-        <span class="selector-label" id="kindleLabel" aria-label="Tiempo restante, opcional" title="Toca para cambiar el aparato en el que lees">· T. Rest. ·</span>
+        <span class="selector-label" id="kindleLabel" role="button" tabindex="0" aria-label="Tiempo restante, opcional" title="Toca para cambiar el aparato en el que lees">· T. Rest. ·</span>
         <div class="kindle-fields" id="kindleFields" role="group" aria-labelledby="kindleLabel">
           <input type="number" id="kindleHorasInput" min="0" inputmode="numeric" aria-label="Horas restantes">
           <span class="selector-label">h</span>
@@ -440,7 +442,7 @@
     </div>
 
     <div class="input-group" id="paginaActualGroup" hidden>
-      <span class="selector-label" id="paginaActualLabel" title="Toca para cambiar el aparato en el que lees">Me quedé en la pág.</span>
+      <span class="selector-label" id="paginaActualLabel" role="button" tabindex="0" title="Toca para cambiar el aparato en el que lees">Me quedé en la pág.</span>
       <div class="kindle-fields" role="group" aria-labelledby="paginaActualLabel">
         <input type="number" id="paginaActualInput" min="0" inputmode="numeric" aria-label="Página en la que me quedé">
         <span class="selector-label">pág.</span>
@@ -519,6 +521,26 @@
     </form>
   </dialog>
 
+  <dialog id="avisoDialog" class="confirm-dialog" aria-labelledby="avisoMensaje">
+    <form method="dialog" class="confirm-card">
+      <p id="avisoMensaje" class="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="submit" value="ok">Entendido</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="textoDialog" class="confirm-dialog" aria-labelledby="textoMensaje">
+    <form method="dialog" class="confirm-card">
+      <p id="textoMensaje" class="confirm-message"></p>
+      <input id="textoInput" class="text-input" style="width:100%;margin-top:12px" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="textoMensaje">
+      <div class="confirm-actions">
+        <button type="button" onclick="this.closest('dialog').close('cancel')">Cancelar</button>
+        <button type="submit" value="ok" class="checkpoint-save">Aceptar</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="midnightDialog" class="confirm-dialog" aria-labelledby="midnightTitle">
     <form class="confirm-card" onsubmit="event.preventDefault(); guardarAvanceMedianoche();">
       <h2 id="midnightTitle">Cierre de día</h2>
@@ -560,6 +582,7 @@
     const CLAVE_URL = 'direccionAppsScript';
     const CLAVE_API = 'claveApi';          // clave opcional que pide Apps Script
     let claveCancelada = false;
+    let clavePendiente = null;
     const params = new URLSearchParams(location.search);
     function valida(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u || ''); }
 
@@ -576,10 +599,10 @@
     // Pide la dirección solo cuando hace falta enviar algo a la hoja.
     // Si se cancela, el cronómetro sigue funcionando y todo queda guardado en el aparato.
     let direccionPedida = false;
-    function pedirDireccion(forzada) {
+    async function pedirDireccion(forzada) {
       if (direccionPedida && !forzada) return !!API;
       direccionPedida = true;
-      const u = (prompt('Pega la dirección de tu aplicación (termina en /exec):') || '').trim();
+      const u = await pedirTexto('Pega la dirección de tu aplicación (termina en /exec):', false);
       if (valida(u)) {
         API = u;
         try { localStorage.setItem(CLAVE_URL, API); } catch (e) {}
@@ -722,6 +745,11 @@
       $('paginaActualInput').addEventListener('input', paginaActualAAvance);
       $('kindleLabel').addEventListener('click', mostrarSelectorFormato);
       $('paginaActualLabel').addEventListener('click', mostrarSelectorFormato);
+      ['progressPagesText', 'kindleLabel', 'paginaActualLabel'].forEach(function(id) {
+        $(id).addEventListener('keydown', function(e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.click(); }
+        });
+      });
       $('midnightDialog').addEventListener('cancel', function(e) { e.preventDefault(); });
       $('midnightProgressInput').addEventListener('input', function() {
         if (medianochePendiente) {
@@ -917,26 +945,26 @@
       const raw = String($('midnightProgressInput').value).replace('%', '').trim();
       const progreso = Number(raw);
       if (raw === '' || !isFinite(progreso) || progreso < 0 || progreso > 100) {
-        alert('El avance debe ser un número entre 0 y 100.');
+        avisar('El avance debe ser un número entre 0 y 100.');
         return;
       }
 
       const titulo = medianochePendiente.libro || libroSesion || getSelectedBookTitle();
       if (!titulo) {
-        alert('No se encontró el libro de esta sesión.');
+        avisar('No se encontró el libro de esta sesión.');
         return;
       }
 
       const libro = booksData.find(b => b.title.toLowerCase() === titulo.toLowerCase());
       const ultimo = libro ? Number(libro.progress) || 0 : Number(avanceActual) || 0;
       if (progreso < ultimo) {
-        alert('El avance no puede ser menor que el último registrado (' + ultimo + '%).');
+        avisar('El avance no puede ser menor que el último registrado (' + ultimo + '%).');
         return;
       }
 
       const restoMedianoche = textoTiempoRestante(
         $('midnightKindleHorasInput').value, $('midnightKindleMinsInput').value, $('midnightKoboHorasInput').value);
-      if (restoMedianoche.error) { alert(restoMedianoche.error); return; }
+      if (restoMedianoche.error) { avisar(restoMedianoche.error); return; }
       const kindleFalta = restoMedianoche.texto;
 
       const pendiente = medianochePendiente;
@@ -956,7 +984,7 @@
       if (corteExistente >= 0) cola[corteExistente] = corte;
       else cola.push(corte);
       if (!escribirCola(cola)) {
-        alert('No se pudo guardar el avance y el tiempo restante en este dispositivo. Intenta de nuevo.');
+        avisar('No se pudo guardar el avance y el tiempo restante en este dispositivo. Intenta de nuevo.');
         return;
       }
 
@@ -1337,6 +1365,7 @@
       return 1;
     }
     let orbesUltimo = 0;
+    let orbesClave = '';
     function bucleOrbes(tiempo) {
       requestAnimationFrame(bucleOrbes);
       const camino = $('rTrack');
@@ -1354,6 +1383,10 @@
       // cumplida, los orbes nunca se quedan parados en un punto: siempre les
       // queda un tramo libre minimo abajo para seguir rebotando.
       const avanceOrbes = Math.min(avanceAnillo, 0.92);
+      // Detenido y sin cambios (avance o tamaño del anillo): no hay nada que repintar.
+      const claveOrbes = avanceOrbes.toFixed(4) + '|' + L.toFixed(1);
+      if (!isRunning && claveOrbes === orbesClave) return;
+      orbesClave = claveOrbes;
       const iniLibre = avanceOrbes / 2;
       const finLibre = 1 - avanceOrbes / 2;
       for (const o of ORBES) {
@@ -1625,8 +1658,8 @@
     }
 
     // Reintentar pide la dirección si falta (es el momento en que el usuario quiere sincronizar).
-    function reintentarLibros() {
-      if (!API && !pedirDireccion(true)) return;
+    async function reintentarLibros() {
+      if (!API && !(await pedirDireccion(true))) return;
       loadBooks(getSelectedBookTitle() || null);
     }
 
@@ -2062,6 +2095,36 @@
       });
     }
 
+    // Diálogos propios: reemplazan los avisos y preguntas nativos del navegador, que se ven mal o se bloquean en una app instalada.
+    function avisar(mensaje) {
+      const d = $('avisoDialog');
+      $('avisoMensaje').textContent = mensaje;
+      if (!d.open) d.showModal();
+    }
+
+    // Devuelve el texto escrito, o '' si se cancela. Si hay varios pedidos a la vez, se muestran de uno en uno.
+    let colaTexto = Promise.resolve();
+    function pedirTexto(mensaje, secreto) {
+      const mostrar = function() {
+        const d = $('textoDialog'), input = $('textoInput');
+        $('textoMensaje').textContent = mensaje;
+        input.type = secreto ? 'password' : 'text';
+        input.value = '';
+        d.returnValue = '';
+        return new Promise(function(resolve) {
+          d.addEventListener('close', function() {
+            const v = d.returnValue === 'ok' ? input.value.trim() : '';
+            input.value = '';
+            resolve(v);
+          }, { once: true });
+          d.showModal();
+          input.focus();
+        });
+      };
+      colaTexto = colaTexto.then(mostrar, mostrar);
+      return colaTexto;
+    }
+
     async function descartarCrono() {
       const aceptar = await mostrarConfirmacion('¿Descartar el cronómetro? Se perderá el tiempo acumulado.');
       if (!aceptar) return;
@@ -2082,7 +2145,7 @@
 
       const bookTitle = getSelectedBookTitle();
       if (!bookTitle) {
-        alert('Ingresa o selecciona un título de libro válido.');
+        avisar('Ingresa o selecciona un título de libro válido.');
         return;
       }
 
@@ -2092,13 +2155,13 @@
       const progressRaw = $('newProgressInput').value;
       const progress = Number(String(progressRaw).replace('%', '').trim());
       if (String(progressRaw).trim() === '' || isNaN(progress) || progress < 0 || progress > 100) {
-        alert('El avance debe ser un número entre 0 y 100.');
+        avisar('El avance debe ser un número entre 0 y 100.');
         return;
       }
 
       const minutes = manualMins > 0 ? manualMins : timerMins;
       if (minutes <= 0 && progress > 0) {
-        alert('Escribe los minutos leídos o usa el cronómetro.');
+        avisar('Escribe los minutos leídos o usa el cronómetro.');
         return;
       }
 
@@ -2110,7 +2173,7 @@
       }
 
       const resto = textoTiempoRestante($('kindleHorasInput').value, $('kindleMinsInput').value, $('koboHorasInput').value);
-      if (resto.error) { alert(resto.error); return; }
+      if (resto.error) { avisar(resto.error); return; }
       const kindleFalta = resto.texto;
 
       const sesion = {
@@ -2140,7 +2203,7 @@
       const cola = leerCola();
       sesiones.forEach(function(s) { cola.push(s); });
       if (!escribirCola(cola)) {
-        alert('No se pudo guardar en este dispositivo. Intenta de nuevo.');
+        avisar('No se pudo guardar en este dispositivo. Intenta de nuevo.');
         return;
       }
 
@@ -2317,7 +2380,7 @@
       delete copia.error;
       cola.push(copia);
       if (!escribirCola(cola)) {
-        alert('No se pudo poner la sesión en la cola. Intenta de nuevo.');
+        avisar('No se pudo poner la sesión en la cola. Intenta de nuevo.');
         return;
       }
       lista.splice(i, 1);
@@ -2358,7 +2421,10 @@
         if (r && r.error === 'clave') {                    // el servidor pide clave (o la guardada ya no sirve)
           if (intento === 1) { try { localStorage.removeItem(CLAVE_API); } catch (e) {} throw new Error('clave'); }
           if (claveCancelada) throw new Error('clave');
-          const k = (prompt('Esta app está protegida. Escribe tu clave:') || '').trim();
+          if (!clavePendiente) {
+            clavePendiente = pedirTexto('Esta app está protegida. Escribe tu clave:', true).then(function(v) { clavePendiente = null; return v; });
+          }
+          const k = await clavePendiente;
           if (!k) { claveCancelada = true; throw new Error('clave'); }
           try { localStorage.setItem(CLAVE_API, k); } catch (e) {}
           continue;
@@ -2367,8 +2433,9 @@
       }
       throw new Error('clave');
     }
+    // Las lecturas también van por POST: así la clave no queda en la URL, el historial ni los registros.
     function apiGet(q) {
-      return apiFetch(function(k) { return { query: Object.assign({}, q, k ? { k: k } : {}) }; });
+      return apiPost(Object.assign({}, q));
     }
     // Sin cabecera personalizada: así el navegador no hace "preflight" contra Apps Script
     function apiPost(body) {
@@ -2379,7 +2446,7 @@
       if (sincronizando || !navigator.onLine) return;
       if (!API) {
         // Hay sesiones por enviar y no hay dirección: se pide una sola vez por apertura.
-        if (!leerCola().length || !pedirDireccion()) return;
+        if (!leerCola().length || !(await pedirDireccion())) return;
       }
       let cola = leerCola();
       if (!cola.length) return;
@@ -3528,7 +3595,8 @@ function drawSky(){
   ctx.restore();
 }
 drawSky();
-window.addEventListener("resize",drawSky);
+let skyRaf=0;
+window.addEventListener("resize",function(){cancelAnimationFrame(skyRaf);skyRaf=requestAnimationFrame(drawSky);});
 </script>
 </body>
 </html>
