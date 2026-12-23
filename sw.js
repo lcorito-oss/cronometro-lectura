@@ -1,6 +1,6 @@
 // Guarda la app en el teléfono para abrirla sin conexión.
 // Los datos (Apps Script) nunca pasan por la caché: la app los guarda por su cuenta.
-const CACHE = 'cronometro-v80';
+const CACHE = 'cronometro-v81';
 // Las fuentes van en su propia caché para que no se borren al subir de versión
 // (si no, tras una actualización sin conexión la app perdería la tipografía).
 const CACHE_FUENTES = 'cronometro-fuentes-v1';

@@ -169,6 +169,9 @@
     .marco-avance .avance-row input { flex: 0 0 56px; width: 56px; max-width: 56px; }
     .avance-row input { min-width: 0; flex: 1; font-size: 1.25rem; }
     .marco-avance .avance-row input { text-align: center; }
+    /* Valor capturado la última vez: se muestra atenuado y sube a opacidad
+       completa en cuanto Carlos lo toca o lo cambia. */
+    input.valor-anterior { opacity: 0.45; }
     .btn-quick { flex: 0 0 auto; background: var(--card-bg); color: var(--accent-green); border: 1px solid var(--border-color); padding: 0; width: 36px; min-height: 36px; font-size: 0.8rem; border-radius: 10px; }
     .kindle-fields { display: flex; align-items: center; gap: 6px; }
     .kindle-fields input { width: 56px; background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px 8px; text-align: center; }
@@ -678,9 +681,49 @@
       // Dos decimales (17,99 % y no 18 %): con libro físico la página es exacta y Excel
       // recupera así las páginas reales de la sesión en lugar de una aproximación.
       $('newProgressInput').value = Math.min(100, Math.round(pag / total * 10000) / 100);
+      $('newProgressInput').classList.remove('valor-anterior');
       previewAvance();
       actualizarPaginasLibro();
       actualizarGuardar();
+    }
+
+    // Última captura por libro (avance y T. Rest.): al volver al libro se
+    // reponen esos valores atenuados, para corregirlos en vez de teclearlos
+    // desde cero. En cuanto se toca un campo, vuelve a opacidad completa.
+    function leerUltimasCapturas() { return lsGet('ultimaCapturaPorLibro', {}) || {}; }
+    function guardarUltimaCaptura(titulo, avance) {
+      if (!titulo) return;
+      const mapa = leerUltimasCapturas();
+      const previa = mapa[titulo] || {};
+      const captura = {
+        avance: avance,
+        kindleHoras: $('kindleHorasInput').value,
+        kindleMins: $('kindleMinsInput').value,
+        koboHoras: $('koboHorasInput').value
+      };
+      // Si esta vez no se tecleó T. Rest., se conserva el de la vez anterior.
+      if (captura.kindleHoras === '' && captura.kindleMins === '' && captura.koboHoras === '') {
+        captura.kindleHoras = previa.kindleHoras || '';
+        captura.kindleMins = previa.kindleMins || '';
+        captura.koboHoras = previa.koboHoras || '';
+      }
+      mapa[titulo] = captura;
+      lsSet('ultimaCapturaPorLibro', mapa);
+    }
+    function aplicarUltimaCaptura(titulo) {
+      const captura = leerUltimasCapturas()[titulo] || {};
+      $('kindleHorasInput').value = captura.kindleHoras || '';
+      $('kindleMinsInput').value = captura.kindleMins || '';
+      $('koboHorasInput').value = captura.koboHoras || '';
+      ['newProgressInput', 'kindleHorasInput', 'kindleMinsInput', 'koboHorasInput'].forEach(function(id) {
+        $(id).classList.toggle('valor-anterior', String($(id).value).trim() !== '');
+      });
+    }
+    function limpiarUltimaCaptura() {
+      ['kindleHorasInput', 'kindleMinsInput', 'koboHorasInput'].forEach(function(id) { $(id).value = ''; });
+      ['newProgressInput', 'kindleHorasInput', 'kindleMinsInput', 'koboHorasInput'].forEach(function(id) {
+        $(id).classList.remove('valor-anterior');
+      });
     }
 
     // Muestra los campos del tiempo restante según el aparato elegido.
@@ -726,7 +769,10 @@
       $('newBookTitleInput').addEventListener('change', guardarEstado);
       $('newBookTitleInput').addEventListener('input', actualizarGuardar);
       $('manualMinutesInput').addEventListener('input', function() { minsManual = true; pintarMarcoMinutos(); actualizarGuardar(); });
-      $('newProgressInput').addEventListener('input', function() { previewAvance(); actualizarGuardar(); });
+      $('newProgressInput').addEventListener('input', function() { this.classList.remove('valor-anterior'); previewAvance(); actualizarGuardar(); });
+      ['kindleHorasInput', 'kindleMinsInput', 'koboHorasInput'].forEach(function(id) {
+        $(id).addEventListener('input', function() { this.classList.remove('valor-anterior'); });
+      });
       $('totalPagesInput').addEventListener('input', function() {
         guardarPaginasTotales(getSelectedBookTitle(), Math.floor(Number($('totalPagesInput').value) || 0));
         actualizarPaginasLibro();
@@ -1746,6 +1792,7 @@
         $('newBookInputContainer').style.display = 'block';
         avanceActual = 0;
         $('newProgressInput').value = '0';
+        limpiarUltimaCaptura();
         $('totalPagesInput').value = '';
         $('kpiTotalMin').innerText = '0 min';
         // Libro nuevo: todavía no tiene aparato guardado, se muestra el selector.
@@ -1782,6 +1829,7 @@
       avanceActual = book ? book.progress : 0;
 
       $('newProgressInput').value = avanceActual;
+      aplicarUltimaCaptura(title);
       $('totalPagesInput').value = paginasTotalesDe(title) || '';
       aplicarFormatoLibro(title);
       actualizarAutorLibro();
@@ -2012,6 +2060,7 @@
     function sumarAvance(n) {
       const input = $('newProgressInput');
       input.value = Math.min(100, (Number(input.value) || 0) + n);
+      input.classList.remove('valor-anterior');
       vibrar();
       previewAvance();
       actualizarGuardar();
@@ -2218,12 +2267,12 @@
       }
       guardando = true;                                   // evita un doble toque
       setTimeout(function() { guardando = false; actualizarGuardar(); }, 800);
+      guardarUltimaCaptura(bookTitle, progress);
       resetTimer();
       $('manualMinutesInput').value = '';
       $('newBookTitleInput').value = '';
-      $('kindleHorasInput').value = '';
-      $('kindleMinsInput').value = '';
-      $('koboHorasInput').value = '';
+      $('newProgressInput').value = progress;
+      aplicarUltimaCaptura(bookTitle);
       $('paginaActualInput').value = '';
       actualizarPendientes();
       renderRitmo();
